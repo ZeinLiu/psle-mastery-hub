@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PSLE Mastery Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful study companion for a P5/P6 child, tidy and exact for a parent
+   IDEA: a garden ledger: every topic is a plot, every pack a seed packet, marks are the harvest log
+   PICTURE: the inventory of plots with growth ratings, and the live marking sheet
+   COLOUR and TYPE: leaf green dominant, sky blue support, sun amber accent; Baloo 2 + Nunito
+   LAYOUT: one column up to 860px, chunky chips, rows that stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f6fbf4,#0e1a12);--card:light-dark(#ffffff,#16261b);--ink:light-dark(#14251a,#e8f3ea);--mut:light-dark(#4f6656,#9fb8a6);--line:light-dark(#d6e6d8,#284034);--leaf:light-dark(#2f8a4c,#5cc27f);--leafbg:light-dark(#e3f4e7,#183a24);--sky:light-dark(#2a74b8,#7db8ee);--skybg:light-dark(#e4f0fb,#152b40);--sun:light-dark(#b06a00,#ffbf47);--sunbg:light-dark(#fff1d6,#3a2a0c);--bad:light-dark(#c23b32,#ff8a80);--badbg:light-dark(#fde8e6,#3d1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:860px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,6vw,42px);font-weight:700;text-wrap:balance}
+h2{font-size:22px;font-weight:700;margin:26px 0 10px}
+h3{font-size:18px;font-weight:700}
+.sub{color:var(--mut);margin:6px 0 16px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
+@media(max-width:560px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.st b{display:block;font:700 24px/1.1 "Baloo 2",sans-serif}.st span{font-size:13px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}
+.lab{font-size:14px;font-weight:800;margin:0 0 6px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Nunito,sans-serif;cursor:pointer}.chip:disabled{opacity:.45;cursor:default}
+.chip.sm{min-height:36px;padding:4px 11px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--leafbg);border-color:var(--leaf);color:var(--leaf)}
+.chip.err[aria-pressed=true]{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.chip:focus-visible,.btn:focus-visible,.opt:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.btn{min-height:52px;width:100%;border-radius:14px;border:0;background:var(--leaf);color:#fff;font:700 18px "Baloo 2",sans-serif;cursor:pointer;margin:0 0 10px}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}.btn.sky{background:var(--sky)}
+.btn.inl{width:auto;padding:0 18px;min-height:44px;font-size:16px;margin:0}
+.hint{font-size:14px;color:var(--mut);margin:-4px 0 12px}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+.ok{color:var(--leaf);font-size:14px;min-height:20px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--leaf)}
+.tag{flex:none;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.tag.Gap,.tag.r0,.tag.r1{background:var(--badbg);color:var(--bad)}.tag.Building,.tag.r2{background:var(--sunbg);color:var(--sun)}.tag.Strong,.tag.r3{background:var(--leafbg);color:var(--leaf)}.tag.New,.tag.rn{background:var(--skybg);color:var(--sky)}
+.code{font:800 12px Nunito,sans-serif;color:var(--sky);background:var(--skybg);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.kp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px}
+.kp .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.kp .m{font-size:13px;color:var(--mut)}.kp ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+</style></head><body>
+<div class="wrap">
+<style>header{display:flex;gap:14px;align-items:center}.sprout{width:56px;height:56px;flex:none}</style>
+<header>
+<svg class="sprout" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="56" rx="20" ry="5" fill="var(--line)"/><path d="M32 56V30" stroke="var(--leaf)" stroke-width="4" stroke-linecap="round"/><path d="M32 36C20 36 12 28 12 16c12 0 20 8 20 20z" fill="var(--leaf)"/><path d="M32 30c0-12 8-20 20-20 0 12-8 20-20 20z" fill="var(--leaf)" opacity=".75"/><circle cx="50" cy="12" r="5" fill="var(--sun)"/></svg>
+<div><h1>PSLE Mastery Hub</h1><p class="sub" style="margin:2px 0 0">Every Math and Science topic, its practice pack, flashcards, marks and mastery rating in one place.</p></div>
+</header>
+<nav class="tabs" aria-label="Sections">
+<button class="chip" data-tab="inventory">Inventory</button><button class="chip" data-tab="practise">Practise</button><button class="chip" data-tab="mark">Submitted work</button><button class="chip" data-tab="progress">Progress</button>
+</nav>
+<style>
+.topic{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 8px}
+.topic>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;min-height:56px}
+.topic>summary::-webkit-details-marker{display:none}
+.topic .nm{font-weight:800}.topic .mt{font-size:13px;color:var(--mut)}
+.topic.plan{background:transparent;border-style:dashed}
+.pk{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:8px}
+.pk .links{display:flex;flex-wrap:wrap;gap:8px}
+.pk a{color:var(--sky);font-weight:700;text-decoration:none;min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;font-size:14px}
+.deck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px;cursor:pointer}
+.deck.on{border-color:var(--leaf);box-shadow:0 0 0 2px var(--leafbg)}
+.deck input{width:22px;height:22px;accent-color:var(--leaf)}
+.deck .t{font-weight:800}.deck .m{font-size:13px;color:var(--mut)}
+.pct{font:700 20px "Baloo 2",sans-serif;color:var(--leaf)}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px}
+.mrow.lost{border-color:var(--bad)}
+.mrow .hd{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.mrow .hd b{font-weight:800}
+.field{display:grid;gap:4px;margin:0 0 12px}
+.field input,.field select,.mrow input,.mrow select{min-height:44px;font:16px Nunito,sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;border-top:1px solid var(--line)}
+.ebar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:0 0 6px}
+.ebar .b{height:16px;border-radius:5px;background:var(--line);overflow:hidden}.ebar .b i{display:block;height:100%;background:var(--bad)}
+.ebar .n{text-align:right;font-weight:800}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:0 0 12px}
+.shot{position:relative;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);aspect-ratio:3/4}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot b{position:absolute;left:6px;top:6px;background:var(--leaf);color:#fff;border-radius:8px;font-size:12px;padding:1px 7px}
+.shot button{position:absolute;right:4px;top:4px;min-width:36px;min-height:36px;border-radius:10px;border:0;background:rgba(0,0,0,.55);color:#fff;font:700 16px Nunito;cursor:pointer}
+.pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;border:2px dashed var(--leaf);color:var(--leaf);font:700 17px "Baloo 2",sans-serif;cursor:pointer;margin:0 0 10px;background:var(--leafbg)}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.subst{font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.subst.w{background:var(--sunbg);color:var(--sun)}.subst.d{background:var(--leafbg);color:var(--leaf)}.subst.s{background:var(--skybg);color:var(--sky)}
+.note{font-size:14px;color:var(--ink);margin:2px 0 0}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px}
+.rv.lost{border-left:4px solid var(--bad)}
+.cam{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+.cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.cambar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
+.shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:var(--leaf);cursor:pointer}
+.shutter:active{transform:scale(.92)}
+.camdone{justify-self:start;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#000;font:700 17px Nunito,sans-serif;cursor:pointer}
+.camn{justify-self:end;color:#fff;font:700 16px Nunito,sans-serif;text-align:right}
+.camhint{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:10px;font-size:14px}
+.camstrip{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 0}.camstrip img{height:56px;border-radius:6px;border:2px solid #fff}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .2s}.flash.on{opacity:.75;transition:none}
+table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.hist .n{text-align:right;white-space:nowrap}
+</style>
+<main id="app" aria-live="polite"><p class="sub" style="margin-top:20px">Loading the hub…</p></main>
+<style>
+.game-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.timer{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:0 0 14px}.timer i{display:block;height:100%;width:100%;background:var(--sky);transition:width .1s linear}
+.q{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 18px;margin:0 0 14px}
+.q .meta{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.q p{font:700 clamp(20px,4.5vw,24px)/1.3 "Baloo 2",sans-serif;margin:0}
+.opt{display:flex;gap:12px;align-items:center;width:100%;min-height:52px;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Nunito,sans-serif;cursor:pointer}
+.opt .k{flex:none;width:28px;height:28px;border-radius:8px;background:var(--leafbg);color:var(--leaf);display:grid;place-items:center;font-weight:800;font-size:14px}
+.opt.sel{background:var(--skybg);border-color:var(--sky)}.conf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}.conf .chip{width:100%}.mis{background:var(--sunbg);color:var(--sun);border-radius:10px;padding:6px 10px;margin:6px 0 0;font-size:14px;font-weight:700}
+.opt.ok{background:var(--leafbg);border-color:var(--leaf)}.opt.no{background:var(--badbg);border-color:var(--bad)}
+.fb{border-radius:14px;padding:12px 14px;margin:0 0 10px;font-size:15px}.fb.ok{background:var(--leafbg)}.fb.no{background:var(--badbg)}
+.banner{background:var(--sunbg);color:var(--sun);border-radius:12px;padding:8px 12px;font-weight:800;margin:0 0 10px}
+.rank{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;text-align:center;margin:0 0 12px}
+.rank .big{font:700 clamp(36px,9vw,52px)/1 "Baloo 2",sans-serif;color:var(--leaf)}
+.miss{border-left:4px solid var(--bad);background:var(--card);padding:8px 12px;margin:0 0 8px;font-size:15px}
+.ai{font-size:12px;font-weight:800;color:var(--sky);background:var(--skybg);border-radius:999px;padding:1px 8px;margin-left:6px}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
+</style>
+</div>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="drive-shim.js"></script>
+<script src="extras.js" defer></script>
+<script>
+{
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url=u=>/^https:\/\//.test(String(u||''))?esc(u):'#';
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=ms=>{const s=ms/1000;return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor((ms%1000)/100)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dstr=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+const DAY=864e5,GAPS=[0,0,1,3,7,14],LV=['','Recall','Apply','Tricky'];
+const RANK=[[0,'Seed'],[0.4,'Sprout'],[0.6,'Sapling'],[0.8,'Blossom'],[0.95,'Mighty tree']];
+const ERR={C:'Concept',K:'Knowledge',A:'Application',R:'Reading',M:'Mechanical slip',T:'Time / technique'};
+const RT=['Not learnt','Recall','Apply','Exam-ready'];
+let tab='inventory',view='load',db=null,uid=null,sample=null;
+let rawDecks=[],decks=[],extra=[],packs={},catalog=null,attempts=[],manual={};
+let prog={cards:{},history:[],best:{},recheck:{}},progRef=null,extraRef=null,repRef=null,ratRef=null,busy=false;
+let opt={decks:new Set(),levels:new Set([1,2,3]),pool:'all',count:20,secs:10},subj='All',deckSubj='All';
+let G=null,timer=null,tick=null,actx=null,muted=false,M=null;
+let assets=null,subs=[],reviews={},S=null;
+function beep(f,d){if(muted)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),v=actx.createGain();o.frequency.value=f;v.gain.value=0.06;o.connect(v);v.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+
+/* ---------- card stats: confidence-aware ---------- */
+const cs=id=>prog.cards[id]||{s:0,r:0,w:0,last:0,lr:null,b:0};
+const shaky=c=>c.lc==='unsure'||c.lc==='guess';
+const mastered=id=>{const c=cs(id);return c.r>=2&&c.lr===true&&!shaky(c)&&!c.mis};
+const weak=id=>{const c=cs(id);return c.s>0&&(c.lr===false||c.r/c.s<0.7||(c.lr===true&&shaky(c))||!!c.mis)};
+const due=id=>{const c=cs(id);return c.s>0&&c.last+GAPS[c.b||1]*DAY<=Date.now()};
+const allCards=()=>decks.flatMap(d=>d.cards);
+const deckStats=d=>{const n=d.cards.length,m=d.cards.filter(c=>mastered(c.id)).length,seen=d.cards.filter(c=>cs(c.id).s>0).length,wk=d.cards.filter(c=>weak(c.id)).length;return{n,m,seen,wk,p:n?Math.round(m/n*100):0}};
+const deckCode=d=>d.code||packs[d.id]?.code||'';
+const deckSubject=d=>d.subject||packs[d.id]?.subject||'Science';
+function buildDecks(){decks=rawDecks.map(d=>({...d,cards:[...d.cards,...extra.filter(x=>x.src===d.id).map(x=>({...x,deck:d.title}))]}))}
+function kpStats(){
+ const out=[];
+ for(const d of decks){for(const k of Object.keys(d.kps)){
+  const cards=d.cards.filter(c=>c.k===k);if(!cards.length)continue;
+  let s=0,r=0;const tried=cards.filter(c=>cs(c.id).s>0);tried.forEach(c=>{s+=cs(c.id).s;r+=cs(c.id).r});
+  const acc=s?r/s:0,m=cards.filter(c=>mastered(c.id)).length,wk=cards.filter(c=>weak(c.id)).length;
+  const sureOk=cards.filter(c=>{const x=cs(c.id);return x.lr===true&&x.lc==='sure'}),days=new Set(sureOk.flatMap(c=>cs(c.id).sd||[])).size;
+  const mis=cards.filter(c=>cs(c.id).mis).length,lucky=cards.filter(c=>{const x=cs(c.id);return x.lr===true&&shaky(x)}).length,need=Math.min(3,cards.length);
+  const hard=cards.filter(c=>{const x=cs(c.id);return x.s>0&&(x.lr===false||x.r/x.s<0.7)}).length;
+  const status=!tried.length?'New':(acc<0.6||hard>=2||mis>=1)?'Gap':(acc>=0.85&&sureOk.length>=need&&days>=2&&m/cards.length>=0.5)?'Strong':'Building';
+  const misc=cards.filter(c=>cs(c.id).wp&&cs(c.id).lr===false).slice(0,3).map(c=>({q:c.q,picked:cs(c.id).wp,answer:c.o[0],why:cs(c.id).wm||null,sure:cs(c.id).lc==='sure'}));
+  out.push({deck:d.id,deckTitle:d.title,code:deckCode(d),kp:k,name:d.kps[k],status,acc:Math.round(acc*100),tried:tried.length,total:cards.length,mastered:m,weak:wk,sureRight:sureOk.length,sureDays:days,sureWrong:mis,luckyRight:lucky,misc});
+ }}
+ const ord={Gap:0,Building:1,New:2,Strong:3};
+ return out.sort((a,b)=>ord[a.status]-ord[b.status]||a.acc-b.acc);
+}
+const gapKps=()=>{const k=kpStats();let g=k.filter(x=>x.status==='Gap');if(!g.length)g=k.filter(x=>x.status==='Building');return g.slice(0,3)};
+
+/* ---------- marks and ratings ---------- */
+const pct=a=>a.max?a.got/a.max:0;
+function topicEvidence(code){
+ const pa=attempts.filter(a=>a.pack&&packs[a.pack]?.code===code&&a.max>0).sort((x,y)=>x.t-y.t);
+ const cards=decks.filter(d=>deckCode(d)===code).flatMap(d=>d.cards);
+ let s=0,r=0,tried=0;cards.forEach(c=>{const x=cs(c.id);if(x.s){tried++;s+=x.s;r+=x.r}});
+ const ext=attempts.filter(a=>!a.pack).flatMap(a=>(a.rows||[]).filter(x=>x.code===code).map(x=>({...x,t:a.t})));
+ return{pa,cards:cards.length,tried,acc:s?r/s:null,ext};
+}
+function rating(code){
+ if(manual[code]!=null)return{r:manual[code],why:'Set by parent'};
+ const e=topicEvidence(code),last=e.pa[e.pa.length-1];
+ if(!e.pa.length&&!e.tried)return{r:null,why:'No marks or card practice yet'};
+ const ready=e.pa.filter(a=>pct(a)>=0.85);
+ if(ready.length>=2&&ready[ready.length-1].t-ready[0].t>=7*DAY)return{r:3,why:'Two papers at 85%+ a week apart'};
+ if(last&&pct(last)<0.5)return{r:1,why:`Latest paper ${Math.round(pct(last)*100)}%`};
+ if((last&&pct(last)>=0.8)||(e.acc!=null&&e.acc>=0.8&&e.tried>=e.cards/2)){
+  return{r:2,why:last?`Latest paper ${Math.round(pct(last)*100)}%`+(ready.length===1?'; one more 85%+ paper a week later for 3':''):`Cards ${Math.round(e.acc*100)}% right`};
+ }
+ return{r:1,why:last?`Latest paper ${Math.round(pct(last)*100)}%`:`Cards ${e.acc==null?0:Math.round(e.acc*100)}% right, ${e.tried}/${e.cards} tried`};
+}
+const rTag=x=>x.r==null?'<span class="tag rn">Not rated</span>':`<span class="tag r${x.r}">${x.r} · ${RT[x.r]}</span>`;
+function errCounts(list){const o={C:0,K:0,A:0,R:0,M:0,T:0};for(const a of list)for(const x of a.rows||[]){const lost=x.m!=null?(x.m-(x.g||0)):(+x.lost||0);if(lost>0&&o[x.e]!=null)o[x.e]+=lost}return o}
+function kpPaper(){
+ const o={};
+ for(const a of attempts){if(!a.pack)continue;for(const x of a.rows||[]){if(x.m==null||!x.kp)continue;const k=a.pack+'|'+x.kp;o[k]=o[k]||{pack:a.pack,kp:x.kp,got:0,max:0};o[k].got+=x.g||0;o[k].max+=x.m}}
+ return Object.values(o).map(v=>({...v,name:packs[v.pack]?.kps?.[v.kp]||decks.find(d=>d.id===v.pack)?.kps?.[v.kp]||v.kp,pct:v.max?Math.round(v.got/v.max*100):0})).sort((a,b)=>a.pct-b.pct);
+}
+const topics=()=>catalog?.topics||[];
+const packsFor=code=>Object.values(packs).filter(p=>p.code===code).sort((a,b)=>(a.added||'').localeCompare(b.added||''));
+
+/* ---------- shell ---------- */
+function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));try{history.replaceState(null,'','#'+t)}catch(e){}
+ clearInterval(timer);clearInterval(tick);
+ ({inventory,practise:home,mark:()=>markStart(null),progress})[t]()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+const subjChips=(cur,id)=>`<div class="row" id="${id}">${['All','Science','Math'].map(s=>`<button class="chip sm" data-s="${s}" aria-pressed="${cur===s}">${s}</button>`).join('')}</div>`;
+
+/* ---------- inventory ---------- */
+function inventory(){
+ view='inventory';M=null;S=null;
+ const T=topics(),built=T.filter(t=>packsFor(t.code).length),nCards=allCards().length;
+ const show=T.filter(t=>subj==='All'||t.subject===subj);
+ const groups=['Science','Math'].filter(s=>subj==='All'||s===subj);
+ app.innerHTML=`<div class="strip" style="margin-top:10px">
+  <div class="st"><span>Topics with packs</span><b>${built.length}/${T.length}</b></div>
+  <div class="st"><span>Packs</span><b>${Object.keys(packs).length}</b></div>
+  <div class="st"><span>Flashcards</span><b>${nCards}</b></div>
+  <div class="st"><span>Papers marked</span><b>${attempts.length}</b></div></div>
+ ${subjChips(subj,'subj')}
+ <p class="hint">Tap a topic to open its pack: print the practice PDF, submit photos of his work for Claude to mark, then drill the cards. Ratings: 0 not learnt · 1 recall · 2 apply · 3 exam-ready.</p>
+ ${groups.map(g=>{const list=show.filter(t=>t.subject===g);const ready=list.filter(t=>packsFor(t.code).length).length;
+  return `<h2>${g} <span class="sub" style="font:600 15px Nunito">${ready} of ${list.length} topics ready</span></h2>`+list.map(topicRow).join('')}).join('')}
+ <h2>Other papers</h2>
+ <button class="btn" id="extsub">Submit photos of a school paper, prelim or past-year paper</button>
+ ${subs.filter(x=>!x.pack).slice(0,5).map(subLine).join('')}
+ <div class="row">${catalog?.root?`<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--sky)" href="${url(catalog.root)}">Open the Drive folder</a>`:''}${catalog?.framework?`<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--sky)" href="${url(catalog.framework)}">Knowledge framework</a>`:''}<button class="chip" id="bk">Copy data backup</button></div><div class="hint" id="bkmsg"></div>`;
+ app.querySelectorAll('#subj .chip').forEach(b=>b.onclick=()=>{subj=b.dataset.s;inventory()});
+ app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>submitStart(b.dataset.sub));
+ app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(b.dataset.rev));
+ const es=document.getElementById('extsub');if(es)es.onclick=()=>submitStart('ext');
+ app.querySelectorAll('[data-cards]').forEach(b=>b.onclick=()=>{const d=decks.find(x=>x.id===b.dataset.cards);if(d){setTabOnly('practise');start(sortLv(withDeck(d.cards)),d.title,10)}});
+ document.getElementById('bk').onclick=async()=>{const txt=JSON.stringify({exported:new Date().toISOString(),catalog,packs,decks:rawDecks},null,1);try{await navigator.clipboard.writeText(txt);document.getElementById('bkmsg').textContent='Copied. Paste it into a file to keep a backup of every pack and deck.'}catch(e){document.getElementById('bkmsg').textContent='Copy is blocked in this view.'}};
+}
+function setTabOnly(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t))}
+function topicRow(t){
+ const ps=packsFor(t.code),rt=rating(t.code);
+ if(!ps.length)return `<details class="topic plan"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary><div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
+ const last=attempts.filter(a=>ps.some(p=>p.id===a.pack)).sort((a,b)=>b.t-a.t)[0];
+ return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>
+ ${ps.map(p=>{const d=decks.find(x=>x.id===p.deck),n=d?d.cards.length:0,st=d?deckStats(d):null;
+  return `<div class="pk"><div><b>${esc(p.title)}</b><div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}${p.size==='compact'?'Compact':'Full'} pack · ${esc(p.source)} · added ${esc(p.added)}</div>
+  ${st?`<div class="mt">${n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div>`:''}</div>
+  <div class="links"><a href="${url(p.practice)}">Practice PDF</a><a href="${url(p.answer)}">Answer sheet</a><a href="${url(p.folder)}">Folder</a></div>
+  <div class="row" style="margin:0"><button class="btn inl" data-sub="${esc(p.id)}">Submit my work</button>${d?`<button class="btn inl alt" data-cards="${esc(d.id)}">Practise cards</button>`:''}</div>
+  ${subFor(p.id).slice(0,3).map(subLine).join('')}
+  <div class="mt">Rating: ${esc(rt.why)}</div></div>`}).join('')}</details>`;
+}
+
+/* ---------- submissions (photos of his written work) ---------- */
+function rerender2(){if(view==='inventory')inventory();else if(view==='mark')markStart(null)}
+const subFor=pid=>subs.filter(x=>x.pack===pid);
+const pgs=x=>{const n=x.pages.length,f=(x.kinds||[]).includes('pdf');return n+(f?(n>1?' files':' file'):(n>1?' pages':' page'))};
+const savedSub=id=>attempts.some(a=>a.sub===id);
+function subTag(x){const r=reviews[x.id];if(!r)return '<span class="subst w">Waiting for Claude</span>';if(savedSub(x.id))return '<span class="subst d">Marked and saved</span>';return '<span class="subst s">Feedback ready</span>'}
+function subLine(x){const r=reviews[x.id];return `<button class="chip sm" data-rev="${esc(x.id)}" style="display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;text-align:left"><span>${esc(dstr(x.at))} · ${pgs(x)}${r&&+r.max?` · ${+r.got}/${+r.max}`:''}</span>${subTag(x)}</button>`}
+function submitStart(pid){
+ view='submit';M=null;
+ const p=pid==='ext'?null:packs[pid];
+ S={pack:p?p.id:null,title:p?p.title:'',subject:p?p.subject:'Science',code:p?p.code:'',files:[],busy:false,msg:''};
+ renderSubmit();
+}
+function renderSubmit(){
+ const p=S.pack&&packs[S.pack];
+ if(!assets){app.innerHTML=`<h2>Submit my work</h2><p class="err">Photos can't be uploaded right now. Sign in again and retry.</p><button class="btn alt" id="bk2">Back</button>`;document.getElementById('bk2').onclick=()=>setTab('inventory');return}
+ app.innerHTML=`<h2>Submit my work</h2>
+ <p class="sub" style="margin:0 0 12px">${p?`<span class="code">${esc(p.code)}</span> <b>${esc(p.title)}</b> · ${esc(p.subject)}`:'Another paper (school test, prelim or past-year)'}</p>
+ ${p?'':`<div class="two"><div class="field"><label class="lab" for="st">Paper name</label><input id="st" value="${esc(S.title)}" placeholder="e.g. P5 SA2 Science"></div><div class="field"><label class="lab" for="ss">Subject</label><select id="ss">${['Science','Math'].map(x=>`<option ${S.subject===x?'selected':''}>${x}</option>`).join('')}</select></div></div>`}
+ <p class="hint">Snap a page, tap <b>Use Photo</b>, and the camera opens again for the next page. When every page is in, tap <b>Cancel</b> in the camera, check the pages below, then tap Send. Already have the pages as a PDF? Use <b>Upload a PDF file</b>.</p>
+ <label class="pick" style="position:relative;min-height:64px;font-size:19px">${S.files.filter(f=>!f.pdf).length?`Take next page (${S.files.filter(f=>!f.pdf).length} so far)`:'Take photos, page after page'}<input id="cam" type="file" accept="image/*" capture="environment"></label>
+ <label class="pick" style="position:relative;background:transparent">Upload a PDF file<input id="pdf" type="file" accept="application/pdf,.pdf" multiple></label>
+ <label class="pick" style="position:relative;background:transparent;border-style:dotted;font-size:15px;min-height:44px">Choose photos already taken<input id="lib" type="file" accept="image/*" multiple></label>
+ <div class="shots">${S.files.map((f,i)=>`<div class="shot">${f.pdf?`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding-top:20px;font:700 22px 'Baloo 2';color:var(--sky)">PDF<span style="font:600 12px Nunito;color:var(--mut)">${(f.file.size/1048576).toFixed(1)} MB</span></div>`:`<img src="${f.url}" alt="Page ${i+1}">`}<b>${i+1}</b><button data-rm="${i}" aria-label="Remove item ${i+1}">×</button></div>`).join('')}</div>
+ <div class="sticky"><div class="err" id="serr">${esc(S.msg)}</div><button class="btn" id="send" ${S.files.length&&!S.busy?'':'disabled'}>${S.busy?esc(S.busyText||'Sending…'):(S.files.some(f=>f.pdf)?`Send ${S.files.length} file${S.files.length===1?'':'s'} to Claude`:`Send ${S.files.length||''} page${S.files.length===1?'':'s'} to Claude`)}</button><button class="btn alt" id="cancel">Cancel</button></div>`;
+ const add=list=>{S.msg='';for(const f of list){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');if(!pdf&&!/^image\//.test(f.type||'image/'))continue;if(pdf&&f.size>20*1048576){S.msg='That PDF is over 20 MB. Scan fewer pages per file, or send photos.';continue}S.files.push({file:f,url:URL.createObjectURL(f),pdf})}renderSubmit()};
+ document.getElementById('cam').onchange=e=>{const n=e.target.files.length;add([...e.target.files]);if(n)setTimeout(()=>{const c=document.getElementById('cam');if(c&&view==='submit'&&!S?.busy)try{c.click()}catch(x){}},350)};
+ document.getElementById('lib').onchange=e=>add([...e.target.files]);
+ document.getElementById('pdf').onchange=e=>add([...e.target.files]);
+ app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rm;try{URL.revokeObjectURL(S.files[i].url)}catch(e){}S.files.splice(i,1);renderSubmit()});
+ const st=document.getElementById('st');if(st)st.oninput=()=>{S.title=st.value};
+ const ss=document.getElementById('ss');if(ss)ss.onchange=()=>{S.subject=ss.value};
+ document.getElementById('cancel').onclick=()=>{S=null;setTab('inventory')};
+ document.getElementById('send').onclick=doSubmit;
+ const oc=document.getElementById('ocam');if(oc)oc.onclick=openCam;
+}
+let camBlocked=false;try{camBlocked=localStorage.getItem('hubCamBlocked')==='1'}catch(e){}
+function camOK(){return !camBlocked&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}
+function openCam(){
+ if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){S.msg='The camera cannot open in this view. Use “Choose photos already taken” or “Take one photo”.';renderSubmit();return}
+ const ov=document.createElement('div');ov.className='cam';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Camera');
+ ov.innerHTML=`<video playsinline muted autoplay></video><div class="flash"></div><div class="camhint">Hold the phone flat above the page. Tap the round button for each page, then tap Done.</div><div class="camstrip"></div><div class="cambar"><button class="camdone">Done</button><button class="shutter" aria-label="Take a photo of this page"></button><span class="camn">0 pages</span></div>`;
+ document.body.appendChild(ov);
+ const v=ov.querySelector('video'),fl=ov.querySelector('.flash'),cn=ov.querySelector('.camn'),strip=ov.querySelector('.camstrip');
+ let stream=null,n=0,closed=false;
+ const close=msg=>{if(closed)return;closed=true;try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}ov.remove();document.removeEventListener('keydown',onKey);if(msg)S.msg=msg;renderSubmit()};
+ const onKey=e=>{if(e.key==='Escape')close();else if(e.key===' '||e.key==='Enter'){e.preventDefault();snap()}};
+ document.addEventListener('keydown',onKey);
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false})
+  .then(s=>{if(closed){s.getTracks().forEach(t=>t.stop());return}stream=s;v.srcObject=s;v.play().catch(()=>{})})
+  .catch(()=>{camBlocked=true;try{localStorage.setItem('hubCamBlocked','1')}catch(e){}close('The camera can’t open inside this app. Scan the pages with the Files app (steps above) or take photos first, then tap the green button.')});
+ const snap=()=>{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),60);beep(880,.05);
+  c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b);S.files.push({file:b,url:u});n++;cn.textContent=n+(n===1?' page':' pages');const im=document.createElement('img');im.src=u;im.alt='Page '+S.files.length;strip.appendChild(im);strip.scrollLeft=strip.scrollWidth},'image/jpeg',0.9)};
+ ov.querySelector('.shutter').onclick=snap;
+ ov.querySelector('.camdone').onclick=()=>close();
+}
+async function shrink(file){
+ try{const bmp=await createImageBitmap(file);const k=Math.min(1,2200/Math.max(bmp.width,bmp.height));
+  if(k>=1&&file.size<4e6&&/jpeg/.test(file.type))return file;
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.86));return b||file}catch(e){return file}
+}
+async function doSubmit(){
+ if(S.busy||!S.files.length)return;
+ if(!S.pack&&!String(S.title).trim()){S.msg='Give the paper a name first.';renderSubmit();return}
+ if(!db||!uid){S.msg='Sign in with Google to send work.';renderSubmit();return}
+ S.busy=true;const ids=[],kinds=[];
+ try{
+  for(let i=0;i<S.files.length;i++){S.busyText=`Uploading ${i+1} of ${S.files.length}…`;renderSubmit();
+   const f=S.files[i];const b=f.pdf?f.file:await shrink(f.file);const r=await assets.upload(b);ids.push(r.id);kinds.push(f.pdf?'pdf':'img')}
+  const at=Date.now(),id=(S.pack||'other')+'--'+at;
+  const p=S.pack&&packs[S.pack];
+  await db.collection('submissions').doc(id).set({id,pack:S.pack,code:p?p.code:'',subject:p?p.subject:S.subject,title:p?p.title:String(S.title).slice(0,120),at,pages:ids,kinds,by:uid});
+  S.files.forEach(f=>{try{URL.revokeObjectURL(f.url)}catch(e){}});S=null;
+  app.innerHTML=`<div class="rank pop" style="margin-top:18px"><div class="sub" style="margin:0">Sent</div><div class="big">${ids.length} page${ids.length>1?'s':''}</div><div class="sub">Claude will mark it and the feedback will appear ${p?'next to this pack':'under Other papers'} in the Inventory.</div></div>
+  <p class="hint">Ask a parent to tell Claude in the chat: “Mark the new submissions.”</p><button class="btn" id="home2">Back to the inventory</button>`;
+  document.getElementById('home2').onclick=()=>setTab('inventory');
+ }catch(e){S.busy=false;S.msg=(e&&e.message&&/unsupported_type/.test(String(e.code||e.message)))?String(e.message):'Could not send this time. Check the connection and try again.';renderSubmit()}
+}
+function openReview(id){
+ const x=subs.find(s=>s.id===id);if(!x)return;view='review';M=null;
+ const r=reviews[id],p=x.pack&&packs[x.pack],d=p&&decks.find(z=>z.id===p.deck);
+ const kpName=kp=>(p?.kps&&p.kps[kp])||(d?.kps&&d.kps[kp])||kp||'';
+ const rows=r&&Array.isArray(r.rows)?r.rows:[];
+ app.innerHTML=`<h2>${esc(x.title)}</h2><p class="sub" style="margin:0 0 10px">${x.code?`<span class="code">${esc(x.code)}</span> `:''}Sent ${esc(dstr(x.at))} · ${pgs(x)} ${subTag(x)}</p>
+ ${r?`<div class="rank" style="text-align:left"><div class="row" style="margin:0 0 6px;justify-content:space-between"><b style="font:700 30px 'Baloo 2'">${+r.got} / ${+r.max}</b><span class="sub" style="margin:0">${+r.max?Math.round(+r.got/+r.max*100):0}%</span></div><p class="note" style="font-size:15px">${esc(r.summary||'')}</p></div>
+  ${Array.isArray(r.gaps)&&r.gaps.length?`<h3>What his answers show</h3>${r.gaps.map(g=>`<div class="kp"><div class="top"><b>${esc(g.name||'')}</b>${g.kp?`<span class="m">${esc(kpName(g.kp))}</span>`:''}</div><p class="note">${esc(g.why||'')}</p>${g.fix?`<p class="note"><b>Fix:</b> ${esc(g.fix)}</p>`:''}</div>`).join('')}`:''}
+  ${Array.isArray(r.next)&&r.next.length?`<h3 style="margin-top:14px">Do next</h3><ul>${r.next.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+  <h3 style="margin-top:14px">Marks lost</h3>${rows.filter(q=>+q.g<+q.m).length?'':'<p class="note">None. Full marks!</p>'}
+  ${rows.filter(q=>+q.g<+q.m).map(q=>{const lost=+q.g<+q.m;return `<div class="rv ${lost?'lost':''}"><div class="row" style="margin:0;justify-content:space-between"><span><b>${esc(q.n)}</b> · ${esc(kpName(q.kp))}</span><span><b>${+q.g}/${+q.m}</b>${lost&&q.e&&ERR[q.e]?` <span class="tag Gap">${esc(q.e)} ${esc(ERR[q.e])}</span>`:''}</span></div>${q.ans?`<p class="note"><b>He wrote:</b> ${esc(q.ans)}</p>`:''}${q.conf==='sure'?'<p class="mis" style="display:inline-block">He was sure: an idea to re-learn, not a slip</p>':''}${q.note?`<p class="note">${esc(q.note)}</p>`:''}</div>`}).join('')}${rows.filter(q=>+q.g>=+q.m&&(q.conf==='unsure'||q.conf==='guess')).length?`<h3 style="margin-top:14px">Right, but not sure</h3><p class="hint" style="margin:2px 0 8px">He ticked Not sure or Guessed. These ideas are re-checked with new questions before they count as mastered.</p>${rows.filter(q=>+q.g>=+q.m&&(q.conf==='unsure'||q.conf==='guess')).map(q=>`<div class="rv"><b>${esc(q.n)}</b> · ${esc(kpName(q.kp))} · ${q.conf==='guess'?'Guessed':'Not sure'}${q.note?`<p class="note">${esc(q.note)}</p>`:''}</div>`).join('')}`:''}${rows.some(q=>+q.g>=+q.m)?`<p class="note" style="margin:6px 0 0"><b>Full marks:</b> ${rows.filter(q=>+q.g>=+q.m).map(q=>esc(q.n)).join(', ')}</p>`:''}
+  ${savedSub(id)?'<p class="ok">These marks are saved in his progress.</p>':'<button class="btn" id="chk">Check and save these marks</button><p class="hint">You can change any mark before it is saved to his ratings.</p>'}`
+ :'<div class="kp"><b>Waiting for Claude</b><p class="note">Ask Claude in the chat to mark the new submissions. The feedback will appear here.</p></div>'}
+ <h3 style="margin-top:14px">His pages</h3><div class="shots">${x.pages.map((a,i)=>`<a class="shot" href="https://drive.google.com/file/d/${esc(a)}/view" target="_blank" rel="noopener">${x.kinds[i]==='pdf'?`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding-top:20px;font:700 22px 'Baloo 2';color:var(--sky)">PDF</div>`:`<img data-drive="${esc(a)}" alt="Page ${i+1}" loading="lazy">`}<b>${i+1}</b></a>`).join('')}</div>
+ ${!r?`<button class="chip" id="delsub" style="margin-top:6px">Delete this submission</button><div class="hint" id="dsm"></div>`:''}
+ <button class="btn alt" id="bk3" style="margin-top:10px">Back</button>`;
+ document.getElementById('bk3').onclick=()=>setTab(tab==='mark'?'mark':'inventory');
+ const ck=document.getElementById('chk');if(ck)ck.onclick=()=>checkReview(id);
+ const ds=document.getElementById('delsub');if(ds)ds.onclick=async()=>{if(ds.dataset.sure!=='1'){ds.dataset.sure='1';ds.textContent='Tap again to delete';return}
+  try{await db.collection('submissions').doc(id).delete();for(const a of x.pages){try{await assets?.delete(a)}catch(e){}}setTab('inventory')}catch(e){document.getElementById('dsm').textContent='Could not delete.'}};
+}
+function checkReview(id){
+ const x=subs.find(s=>s.id===id),r=reviews[id];if(!x||!r)return;
+ const p=x.pack&&packs[x.pack];const rr=Array.isArray(r.rows)?r.rows:[];
+ const byN=Object.fromEntries(rr.map(q=>[String(q.n),q]));
+ let mode,rows;
+ if(p&&p.key&&p.key.length){mode='question';rows=p.key.map(s=>{const[n,kp,m]=String(s).split('|');const q=byN[n];const mm=+m||1;const g=q?Math.max(0,Math.min(mm,+q.g||0)):null;return{n,kp,m:mm,g,e:q&&g<mm&&ERR[q.e]?q.e:''}})}
+ else if(p){mode='kp';const lost={},ec={};rr.forEach(q=>{const l=Math.max(0,(+q.m||0)-(+q.g||0));if(l>0){lost[q.kp]=(lost[q.kp]||0)+l;if(ERR[q.e])ec[q.kp]=q.e}});
+  const d=decks.find(z=>z.id===p.deck);rows=Object.keys((p.kps&&Object.keys(p.kps).length?p.kps:d?.kps)||{}).map(kp=>({kp,lost:lost[kp]||0,e:ec[kp]||''}))}
+ else{mode='ext';const lost={},ec={};rr.forEach(q=>{const l=Math.max(0,(+q.m||0)-(+q.g||0));const c=q.code||'';if(l>0&&c){lost[c]=(lost[c]||0)+l;if(ERR[q.e])ec[c]=q.e}});rows=Object.keys(lost).map(c=>({code:c,lost:lost[c],e:ec[c]||''}));if(!rows.length)rows=[{code:'',lost:0,e:''}]}
+ const dd=new Date(x.at);const ds=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0');
+ M={pack:p?p.id:null,mode,rows,title:p?p.title:x.title,subject:p?p.subject:(x.subject||'Science'),date:ds,mins:'',got:mode==='question'?'':String(+r.got||0),max:mode==='question'?'':String(+r.max||''),sub:id};
+ view='mark';setTabOnly('mark');renderMark();
+}
+
+/* ---------- marking ---------- */
+function markStart(which){
+ view='mark';
+ const list=Object.values(packs).sort((a,b)=>(a.subject+a.code).localeCompare(b.subject+b.code));
+ if(!which){
+  M=null;
+  app.innerHTML=`<h2>Submitted work</h2>${subs.length?`<p class="hint">Photos he sent. Claude marks them; open one to see the feedback and save the marks.</p>${subs.slice(0,12).map(x=>`<div style="margin:0 0 6px"><div class="mt" style="font-size:13px;color:var(--mut);margin:0 0 2px">${x.code?esc(x.code)+' · ':''}${esc(x.title)}</div>${subLine(x)}</div>`).join('')}`:'<p class="hint">Nothing submitted yet. Open a topic in the Inventory and tap “Submit my work”.</p>'}
+  <div style="height:14px"></div>
+  <div class="kp"><div class="lab">Error codes</div>${Object.entries(ERR).map(([k,v])=>`<div class="m"><b>${k}</b> ${v}${{C:': misunderstood the idea',K:': did not know a fact or word',A:': knew it, could not use it in a new set-up',R:': misread the question',M:': careless slip',T:': ran out of time or weak answer structure'}[k]}</div>`).join('')}</div>`;
+  app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(b.dataset.rev));return;
+ }
+ const p=which==='ext'?null:packs[which];
+ if(which!=='ext'&&!p){markStart(null);return}
+ const d=p&&decks.find(x=>x.id===p.deck);
+ const mode=!p?'ext':(p.key&&p.key.length?'question':'kp');
+ const rows=mode==='question'?p.key.map(s=>{const[n,kp,m]=String(s).split('|');return{n,kp,m:+m||1,g:null,e:''}})
+  :mode==='kp'?Object.keys((p.kps&&Object.keys(p.kps).length?p.kps:d?.kps)||{}).map(kp=>({kp,lost:0,e:''}))
+  :[{code:'',lost:0,e:''}];
+ M={pack:p?p.id:null,mode,rows,title:p?p.title:'',subject:p?p.subject:'Science',date:today(),mins:'',got:'',max:p&&p.marks?p.marks:''};
+ renderMark();
+}
+function renderMark(){
+ const p=M.pack&&packs[M.pack],d=p&&decks.find(x=>x.id===p.deck);
+ const kpName=kp=>(p?.kps&&p.kps[kp])||(d?.kps&&d.kps[kp])||kp;
+ const T=topics().filter(t=>t.subject===M.subject);
+ const errChips=(i,cur)=>`<div class="row" style="margin:0">${Object.keys(ERR).map(k=>`<button class="chip sm err" data-e="${i}|${k}" aria-pressed="${cur===k}" title="${ERR[k]}">${k}</button>`).join('')}</div>`;
+ let body='';
+ if(M.mode==='question'){
+  body=M.rows.map((r,i)=>{const isMcq=/^A/.test(r.n);const opts=isMcq?[0,r.m]:Array.from({length:r.m+1},(_,k)=>k);
+   const lost=r.g!=null&&r.g<r.m;
+   return `<div class="mrow ${lost?'lost':''}"><div class="hd"><span><b>${esc(r.n)}</b> · ${esc(kpName(r.kp))}</span><span class="sub" style="margin:0">${r.m} m</span></div>
+   <div class="row" style="margin:0">${opts.map(v=>`<button class="chip sm" data-g="${i}|${v}" aria-pressed="${r.g===v}">${v}</button>`).join('')}</div>${lost?errChips(i,r.e):''}</div>`}).join('');
+ }else{
+  body=M.rows.map((r,i)=>`<div class="mrow ${r.lost>0?'lost':''}"><div class="hd"><span>${M.mode==='kp'?`<b>${esc(kpName(r.kp))}</b>`:`<select data-code="${i}" aria-label="Topic"><option value="">Topic…</option>${T.map(t=>`<option value="${esc(t.code)}" ${r.code===t.code?'selected':''}>${esc(t.code)} ${esc(t.name)}</option>`).join('')}</select>`}</span></div>
+   <div class="row" style="margin:0"><span class="sub" style="margin:0">Marks lost</span>${[0,1,2,3,4,5,6,8,10].map(v=>`<button class="chip sm" data-l="${i}|${v}" aria-pressed="${+r.lost===v}">${v}</button>`).join('')}</div>${r.lost>0?errChips(i,r.e):''}</div>`).join('')+
+   (M.mode==='ext'?'<button class="btn alt" id="addrow">Add another topic row</button>':'');
+ }
+ const tot=M.mode==='question'?M.rows.reduce((s,r)=>s+(r.g||0),0):null,mx=M.mode==='question'?M.rows.reduce((s,r)=>s+r.m,0):null;
+ const done=M.mode==='question'?M.rows.filter(r=>r.g!=null).length:0;
+ app.innerHTML=`<h2>${M.mode==='ext'?'Mark another paper':esc(p.title)}</h2>
+ ${M.mode==='ext'?`<div class="two"><div class="field"><label class="lab" for="t">Paper name</label><input id="t" value="${esc(M.title)}" placeholder="e.g. Maris Stella P6 WA1 Science"></div>
+  <div class="field"><label class="lab" for="sj">Subject</label><select id="sj">${['Science','Math'].map(s=>`<option ${M.subject===s?'selected':''}>${s}</option>`).join('')}</select></div></div>`:''}
+ <div class="two"><div class="field"><label class="lab" for="dt">Date done</label><input id="dt" type="date" value="${esc(M.date)}"></div>
+ <div class="field"><label class="lab" for="mn">Minutes taken (optional)</label><input id="mn" inputmode="numeric" value="${esc(M.mins)}"></div></div>
+ ${M.mode!=='question'?`<div class="two"><div class="field"><label class="lab" for="gt">Score</label><input id="gt" inputmode="decimal" value="${esc(M.got)}"></div><div class="field"><label class="lab" for="mx">Out of</label><input id="mx" inputmode="decimal" value="${esc(M.max)}"></div></div>
+  <p class="hint">${M.mode==='kp'?'This older pack has no question key, so record the marks lost per knowledge point.':'Record the marks lost per topic, using the topic codes from the framework.'}</p>`:
+  `<div class="row"><button class="chip" id="allok">Set all to full marks</button><span class="sub" style="margin:0">then change the ones he lost</span></div>`}
+ ${body}
+ <div class="sticky">${M.mode==='question'?`<div class="row" style="margin:0 0 6px"><b style="font:700 22px 'Baloo 2'">${tot} / ${mx}</b><span class="sub" style="margin:0">${done}/${M.rows.length} marked · ${mx?Math.round(tot/mx*100):0}%</span></div>`:''}
+ <div class="err" id="merr"></div><button class="btn" id="save">Save marks</button></div>`;
+ const reb=()=>renderMark();
+ app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.g.split('|');const r=M.rows[+i];r.g=+v;if(r.g>=r.m)r.e='';reb()});
+ app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.l.split('|');const r=M.rows[+i];r.lost=+v;if(!r.lost)r.e='';reb()});
+ app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const[i,k]=b.dataset.e.split('|');const r=M.rows[+i];r.e=r.e===k?'':k;reb()});
+ app.querySelectorAll('[data-code]').forEach(s=>s.onchange=()=>{M.rows[+s.dataset.code].code=s.value});
+ const bind=(id,k)=>{const el=document.getElementById(id);if(el)el.oninput=()=>{M[k]=el.value}};
+ bind('t','title');bind('dt','date');bind('mn','mins');bind('gt','got');bind('mx','max');
+ const sj=document.getElementById('sj');if(sj)sj.onchange=()=>{M.subject=sj.value;M.rows.forEach(r=>r.code='');reb()};
+ const ar=document.getElementById('addrow');if(ar)ar.onclick=()=>{M.rows.push({code:'',lost:0,e:''});reb()};
+ const ak=document.getElementById('allok');if(ak)ak.onclick=()=>{M.rows.forEach(r=>{r.g=r.m;r.e=''});reb()};
+ document.getElementById('save').onclick=saveMark;
+}
+async function saveMark(){
+ const er=document.getElementById('merr');er.textContent='';
+ if(!db||!uid){er.textContent='Marks can only be saved while you are signed in.';return}
+ let got,max,rows;
+ if(M.mode==='question'){
+  const un=M.rows.filter(r=>r.g==null);if(un.length){er.textContent=`Mark every question first (${un.length} left, e.g. ${un[0].n}).`;return}
+  rows=M.rows.map(r=>({n:r.n,kp:r.kp,m:r.m,g:r.g,e:r.g<r.m?(r.e||''):''}));got=rows.reduce((s,r)=>s+r.g,0);max=rows.reduce((s,r)=>s+r.m,0);
+ }else{
+  got=parseFloat(M.got);max=parseFloat(M.max);
+  if(!(max>0)||!(got>=0)||got>max){er.textContent='Enter the score and what it was out of.';return}
+  if(M.mode==='ext'&&!String(M.title).trim()){er.textContent='Give the paper a name.';return}
+  rows=M.rows.filter(r=>r.lost>0&&(M.mode==='kp'||r.code)).map(r=>M.mode==='kp'?{kp:r.kp,code:packs[M.pack].code,lost:r.lost,e:r.e||''}:{code:r.code,lost:r.lost,e:r.e||''});
+ }
+ const t=M.date?new Date(M.date+'T12:00:00').getTime():Date.now();
+ const a={id:'att-'+Date.now(),t,saved:Date.now(),pack:M.pack,title:M.mode==='ext'?String(M.title).slice(0,120):packs[M.pack].title,subject:M.mode==='ext'?M.subject:packs[M.pack].subject,got,max,mins:parseFloat(M.mins)||null,rows};if(M.sub)a.sub=M.sub;
+ const btn=document.getElementById('save');btn.disabled=true;btn.textContent='Saving…';
+ try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);await writeReport();
+  app.innerHTML=`<div class="rank pop" style="margin-top:18px"><div class="sub" style="margin:0">Saved</div><div class="big">${Math.round(got/max*100)}%</div><div class="sub">${esc(a.title)} · ${got} / ${max}</div></div>
+  ${(()=>{const c=errCounts([a]),tot=Object.values(c).reduce((s,v)=>s+v,0);return tot?'<h3>Where the marks went</h3>'+ebars(c):''})()}
+  <button class="btn" id="gp">See progress and ratings</button><button class="btn alt" id="again">Back to submitted work</button>`;
+  M=null;document.getElementById('gp').onclick=()=>setTab('progress');document.getElementById('again').onclick=()=>markStart(null);
+ }catch(e){btn.disabled=false;btn.textContent='Save marks';er.textContent='Could not save this time. Check the connection and try again.'}
+}
+function ebars(c){const mx=Math.max(1,...Object.values(c));return Object.entries(c).map(([k,v])=>`<div class="ebar"><span><b>${k}</b> ${ERR[k]}</span><span class="b"><i style="width:${v/mx*100}%"></i></span><span class="n">${v}</span></div>`).join('')}
+
+/* ---------- progress ---------- */
+function progress(){
+ view='progress';
+ const T=topics(),R=T.map(t=>({t,x:rating(t.code)})),rated=R.filter(o=>o.x.r!=null);
+ const gaps=rated.filter(o=>o.x.r<=1),avg=rated.length?(rated.reduce((s,o)=>s+o.x.r,0)/rated.length).toFixed(1):'–';
+ const ec=errCounts(attempts),lostByTopic={};
+ for(const a of attempts){const code=a.pack?packs[a.pack]?.code:null;for(const x of a.rows||[]){const c=x.code||code;const lost=x.m!=null?x.m-(x.g||0):+x.lost||0;if(c&&lost>0)lostByTopic[c]=(lostByTopic[c]||0)+lost}}
+ const topLost=Object.entries(lostByTopic).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ const kpp=kpPaper().filter(x=>x.pct<85).slice(0,8),k=kpStats();
+ const recent=attempts.slice().sort((a,b)=>b.t-a.t);
+ app.innerHTML=`<div class="strip" style="margin-top:10px">
+  <div class="st"><span>Topics rated</span><b>${rated.length}/${T.length}</b></div><div class="st"><span>Average rating</span><b>${avg}</b></div>
+  <div class="st"><span>Gaps (0–1)</span><b>${gaps.length}</b></div><div class="st"><span>Papers marked</span><b>${attempts.length}</b></div></div>
+ ${gaps.length?`<div class="kp" style="border-color:var(--bad)"><div class="lab">Fix next</div>${gaps.slice(0,5).map(o=>`<div class="m"><span class="code">${esc(o.t.code)}</span> ${esc(o.t.name)} · ${esc(o.x.why)}</div>`).join('')}</div>`:''}
+ <h2>Where marks are lost</h2>${Object.values(ec).some(v=>v)?ebars(ec)+(topLost.length?'<p class="lab" style="margin-top:12px">Most marks lost by topic</p>'+topLost.map(([c,v])=>`<div class="m" style="font-size:14px"><span class="code">${esc(c)}</span> ${esc(T.find(t=>t.code===c)?.name||'')} · ${v} marks</div>`).join(''):''):'<p class="sub">Mark a paper and the reasons for lost marks show here.</p>'}
+ ${kpp.length?`<h2>Weakest knowledge points on paper</h2>${kpp.map(x=>`<div class="kp"><div class="top"><b>${esc(x.name)}</b><span class="tag ${x.pct<60?'Gap':'Building'}">${x.pct}%</span></div><div class="m">${esc(packs[x.pack]?.title||'')} · ${x.got}/${x.max} marks</div></div>`).join('')}`:''}
+ <h2>Topic ratings</h2>${subjChips(subj,'psub')}
+ ${R.filter(o=>subj==='All'||o.t.subject===subj).map(o=>`<div class="kp"><div class="top"><span><span class="code">${esc(o.t.code)}</span> <b>${esc(o.t.name)}</b></span>${rTag(o.x)}</div><div class="m">${esc(o.x.why)}</div>
+  <div class="row" style="margin:6px 0 0"><span class="sub" style="margin:0;font-size:13px">Set:</span>${[0,1,2,3].map(v=>`<button class="chip sm" data-set="${esc(o.t.code)}|${v}" aria-pressed="${manual[o.t.code]===v}">${v}</button>`).join('')}<button class="chip sm" data-set="${esc(o.t.code)}|auto" aria-pressed="${manual[o.t.code]==null}">Auto</button></div></div>`).join('')}
+ <p class="hint">Auto rating: 1 when there is some evidence, 2 at 80%+ on the latest paper or cards, 3 after two papers at 85%+ a week apart. Below 50% on the latest paper drops it to 1.</p>
+ <h2>Papers marked</h2>${recent.length?`<table class="hist"><tr><th>Date</th><th>Paper</th><th class="n">Score</th><th class="n">%</th><th></th></tr>${recent.slice(0,30).map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${esc(a.title)}</td><td class="n">${+a.got}/${+a.max}</td><td class="n">${Math.round(pct(a)*100)}</td><td class="n"><button class="chip sm" data-del="${esc(a.id)}">Delete</button></td></tr>`).join('')}</table><div class="hint" id="dmsg"></div>`:'<p class="sub">None yet.</p>'}
+ <details class="kp"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Flashcard knowledge points (${k.length})</summary>
+ ${k.map(x=>`<div class="kp"><div class="top"><b>${esc(x.name)}</b><span class="tag ${x.status}">${x.status==='New'?'Not tried':x.status}</span></div><div class="m">${esc(x.deckTitle)} · ${x.tried?`${x.acc}% right · ${x.mastered}/${x.total} mastered · ${x.weak} weak`:`${x.total} cards, none tried`}</div>
+ ${x.misc.length?'<ul>'+x.misc.map(m=>`<li>${esc(m.q)} <span style="color:var(--bad)">Picked: ${esc(m.picked)}</span> · <span style="color:var(--leaf)">Answer: ${esc(m.answer)}</span></li>`).join('')+'</ul>':''}</div>`).join('')}</details>
+ <button class="btn alt" id="copy">Copy report for Claude</button><div class="hint" id="cmsg"></div>`;
+ app.querySelectorAll('#psub .chip').forEach(b=>b.onclick=()=>{subj=b.dataset.s;progress()});
+ app.querySelectorAll('[data-set]').forEach(b=>b.onclick=async()=>{const[c,v]=b.dataset.set.split('|');if(v==='auto')delete manual[c];else manual[c]=+v;progress();if(ratRef){try{await ratRef.set({manual})}catch(e){}}writeReport()});
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap to confirm';return}
+  try{await db.collection('data/users/'+uid).doc(b.dataset.del).delete();attempts=attempts.filter(a=>a.id!==b.dataset.del);await writeReport();progress()}catch(e){document.getElementById('dmsg').textContent='Could not delete.'}});
+ document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(reportText());document.getElementById('cmsg').textContent='Copied. Paste it to Claude to get a gap-fixing worksheet.'}catch(e){document.getElementById('cmsg').textContent='Copy is blocked here.'}};
+}
+function reportText(){
+ const T=topics();const lines=['PSLE Mastery report '+new Date().toLocaleDateString()];
+ T.forEach(t=>{const x=rating(t.code);if(x.r!=null)lines.push(`${t.code} ${t.name}: rating ${x.r} (${x.why})`)});
+ const ec=errCounts(attempts);lines.push('Marks lost by error code: '+Object.entries(ec).map(([k,v])=>k+' '+v).join(', '));
+ kpPaper().filter(x=>x.pct<85).slice(0,10).forEach(x=>lines.push(`Paper KP ${packs[x.pack]?.title||x.pack} · ${x.name}: ${x.pct}%`));
+ kpStats().filter(x=>x.status==='Gap'||x.status==='Building').slice(0,10).forEach(x=>lines.push(`Card KP ${x.deckTitle} · ${x.name}: ${x.status}, ${x.acc}% right`+(x.misc.length?'; mistakes: '+x.misc.map(m=>`"${m.q}" picked "${m.picked}"`).join('; '):'')));
+ return lines.join('\n');
+}
+async function writeReport(){
+ if(!repRef)return;const all=allCards(),k=kpStats(),now=Date.now();
+ const tps=topics().map(t=>{const x=rating(t.code),e=topicEvidence(t.code),last=e.pa[e.pa.length-1];return{code:t.code,name:t.name,rating:x.r,why:x.why,papers:e.pa.length,lastPct:last?Math.round(pct(last)*100):null}});
+ try{await repRef.set({updated:now,totals:{cards:all.length,mastered:all.filter(c=>mastered(c.id)).length,weak:all.filter(c=>weak(c.id)).length,due:all.filter(c=>due(c.id)).length,papers:attempts.length,rechecks:Object.keys(prog.recheck||{}).length},kps:k,recent:prog.history.slice(-10),
+  topics:tps,errors:errCounts(attempts),paperKps:kpPaper().slice(0,30),papers:attempts.slice().sort((a,b)=>b.t-a.t).slice(0,15).map(a=>({t:a.t,title:a.title,pack:a.pack,got:a.got,max:a.max,lost:(a.rows||[]).filter(x=>(x.m!=null?x.m-(x.g||0):x.lost)>0).map(x=>({n:x.n||null,kp:x.kp||null,code:x.code||null,lost:x.m!=null?x.m-(x.g||0):x.lost,e:x.e||''}))}))})}catch(e){}
+}
+
+/* ---------- practise (flashcards) ---------- */
+function home(){
+ view='home';clearInterval(timer);clearInterval(tick);
+ const all=allCards(),m=all.filter(c=>mastered(c.id)).length,wk=all.filter(c=>weak(c.id)).length,du=all.filter(c=>due(c.id)).length;
+ const gk=gapKps(),last=prog.history.slice(-6).reverse(),rcd=recheckDue();
+ const shown=decks.filter(d=>deckSubj==='All'||deckSubject(d)===deckSubj);
+ app.innerHTML=`<div class="strip" style="margin-top:10px">
+  <div class="st"><span>Cards</span><b>${all.length}</b></div><div class="st"><span>Mastered</span><b>${all.length?Math.round(m/all.length*100):0}%</b></div>
+  <div class="st"><span>Weak cards</span><b>${wk}</b></div><div class="st"><span>Due for review</span><b>${du}</b></div></div>
+ ${gk.length?`<div class="kp" style="border-color:var(--bad)"><div class="lab" style="margin:0 0 4px">Focus next</div>${gk.map(g=>`<div class="m">${esc(g.name)} · ${g.acc}% right · ${g.weak} weak</div>`).join('')}</div>
+ <button class="btn" id="fix">Fix my gaps</button>${sample?'<button class="btn sky" id="gen">Make new questions for my gaps</button><div class="err" id="generr"></div>':''}`:''}
+ ${rcd.length?`<button class="btn sky" id="rck">Re-check ${rcd.length} shaky idea${rcd.length>1?'s':''} with new questions</button>`:''}
+ ${du?`<button class="btn alt" id="due">Review ${du} card${du>1?'s':''} due today</button>`:''}
+ <h2>Choose decks</h2>${subjChips(deckSubj,'dsub')}<div class="row"><button class="chip sm" id="selall">Select shown</button><button class="chip sm" id="selnone">Clear</button></div>
+ <div id="decks">${shown.map(d=>{const s=deckStats(d);return`<label class="deck ${opt.decks.has(d.id)?'on':''}"><input type="checkbox" data-d="${esc(d.id)}" ${opt.decks.has(d.id)?'checked':''}><div><div class="t">${deckCode(d)?`<span class="code">${esc(deckCode(d))}</span> `:''}${esc(d.title)}</div><div class="m">${s.n} cards · ${s.seen} tried · ${s.wk} weak</div><div class="bar"><i style="width:${s.p}%"></i></div></div><div class="pct">${s.p}%</div></label>`}).join('')||'<p class="sub">No decks here yet.</p>'}</div>
+ <h2>Customise</h2>
+ <p class="lab">Levels</p><div class="row" id="lv">${[1,2,3].map(l=>`<button class="chip" data-l="${l}" aria-pressed="${opt.levels.has(l)}">${l} · ${LV[l]}</button>`).join('')}</div>
+ <p class="lab">Which cards</p><div class="row" id="pool">${[['all','All'],['weak','Weak only'],['due','Due for review'],['new','Not tried yet'],['unmastered','Not mastered']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${opt.pool===k}">${t}</button>`).join('')}</div>
+ <p class="lab">How many</p><div class="row" id="cnt">${[10,20,40,0].map(n=>`<button class="chip" data-c="${n}" aria-pressed="${opt.count===n}">${n||'All'}</button>`).join('')}</div>
+ <p class="lab">Time per card</p><div class="row" id="sec">${[5,10,20,0].map(n=>`<button class="chip" data-s="${n}" aria-pressed="${opt.secs===n}">${n?n+' s':'No limit'}</button>`).join('')}</div>
+ <div class="err" id="err"></div>
+ <button class="btn" id="go">Start custom review</button><button class="btn sky" id="full">Full review · every card, every deck</button>
+ <p class="hint">After each answer, tap how sure you were. A card is mastered after 2 correct answers with the latest one right <b>and Sure</b>. Right-but-unsure or wrong-but-sure answers bring back a <b>different</b> question on the same idea a few days later. A knowledge point is Strong only with 3 different cards right and Sure, on at least 2 different days, and no wrong-but-sure answers.</p>
+ <h2>Recent rounds</h2>
+ ${last.length?`<table class="hist"><tr><th>When</th><th>Round</th><th class="n">Score</th><th class="n">Right</th><th class="n">Time</th></tr>${last.map(h=>`<tr><td>${esc(dstr(h.t))}</td><td>${esc(h.mode)}</td><td class="n">${+h.score||0}</td><td class="n">${+h.acc||0}%</td><td class="n">${fmt(+h.ms||0)}</td></tr>`).join('')}</table><p class="hint" style="margin-top:8px">Best score: ${+prog.best.score||0}</p>`:'<p class="sub">No rounds yet.</p>'}
+ ${progRef?'':'<p class="err">Progress cannot be saved right now. Sign in again.</p>'}`;
+ app.querySelectorAll('#dsub .chip').forEach(b=>b.onclick=()=>{deckSubj=b.dataset.s;home()});
+ document.getElementById('selall').onclick=()=>{shown.forEach(d=>opt.decks.add(d.id));home()};
+ document.getElementById('selnone').onclick=()=>{opt.decks.clear();home()};
+ app.querySelectorAll('#decks input').forEach(i=>i.onchange=()=>{i.checked?opt.decks.add(i.dataset.d):opt.decks.delete(i.dataset.d);i.closest('.deck').classList.toggle('on',i.checked);document.getElementById('err').textContent=''});
+ app.querySelectorAll('#lv .chip').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;opt.levels.has(l)?opt.levels.delete(l):opt.levels.add(l);b.setAttribute('aria-pressed',opt.levels.has(l))});
+ const single=(sel,key,attr,num)=>app.querySelectorAll(sel+' .chip').forEach(b=>b.onclick=()=>{opt[key]=num?+b.dataset[attr]:b.dataset[attr];app.querySelectorAll(sel+' .chip').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+ single('#pool','pool','p');single('#cnt','count','c',1);single('#sec','secs','s',1);
+ document.getElementById('go').onclick=custom;
+ document.getElementById('full').onclick=()=>start(sortLv(withDeck(allCards())),'Full review',10);
+ const f=document.getElementById('fix');if(f)f.onclick=fixGaps;
+ const g=document.getElementById('gen');if(g)g.onclick=generate;
+ const rk=document.getElementById('rck');if(rk)rk.onclick=recheckRound;
+ const dd=document.getElementById('due');if(dd)dd.onclick=()=>start(sortLv(withDeck(allCards().filter(c=>due(c.id)))),'Due review',opt.secs);
+}
+function recheckDue(){const now=Date.now();return Object.entries(prog.recheck||{}).filter(([k,v])=>v&&+v.due<=now).map(([k,v])=>{const[d,kp]=k.split('|');return{d,kp,from:v.from}})}
+function recheckRound(){
+ const picks=[];
+ for(const r of recheckDue()){const d=decks.find(x=>x.id===r.d);if(!d)continue;const sib=d.cards.filter(c=>c.k===r.kp&&c.id!==r.from);
+  const ord=sib.sort((a,b)=>(cs(a.id).s?1:0)-(cs(b.id).s?1:0)||cs(a.id).last-cs(b.id).last);
+  const take=ord.slice(0,2);if(!take.length){const same=d.cards.find(c=>c.id===r.from);if(same)take.push(same)}picks.push(...take)}
+ if(picks.length)start(sortLv(withDeck(picks)),'Re-check',opt.secs||10);
+}
+const withDeck=cards=>cards.map(c=>({...c,deck:c.deck||decks.find(d=>d.cards.includes(c))?.title||''}));
+const sortLv=cards=>[1,2,3].flatMap(l=>sh(cards.filter(c=>c.l===l)));
+function custom(){
+ const err=document.getElementById('err');
+ if(!opt.decks.size){err.textContent='Pick at least one deck first.';return}
+ if(!opt.levels.size){err.textContent='Pick at least one level.';return}
+ let cards=withDeck(decks.filter(d=>opt.decks.has(d.id)).flatMap(d=>d.cards)).filter(c=>opt.levels.has(c.l));
+ const f={weak:c=>weak(c.id),due:c=>due(c.id),new:c=>cs(c.id).s===0,unmastered:c=>!mastered(c.id)}[opt.pool];
+ if(f)cards=cards.filter(f);
+ if(!cards.length){err.textContent='No cards match these choices. Try "All" or add another deck.';return}
+ cards=sh(cards);if(opt.count)cards=cards.slice(0,opt.count);start(sortLv(cards),'Custom',opt.secs);
+}
+function fixGaps(){
+ const gk=gapKps(),keys=new Set(gk.map(g=>g.deck+'|'+g.kp));
+ const inGap=c=>keys.has(decks.find(d=>d.cards.includes(c))?.id+'|'+c.k);const all=allCards();
+ const pick=[...all.filter(c=>inGap(c)&&weak(c.id)),...all.filter(c=>due(c.id)),...sh(all.filter(c=>inGap(c)&&!mastered(c.id)))];
+ const seen=new Set(),cards=[];for(const c of pick){if(!seen.has(c.id)){seen.add(c.id);cards.push(c)}if(cards.length>=20)break}
+ if(cards.length)start(sortLv(withDeck(cards)),'Fix my gaps',opt.secs||10);
+}
+async function generate(){
+ const err=document.getElementById('generr'),btn=document.getElementById('gen');
+ if(busy)return;const gk=gapKps();if(!gk.length){err.textContent='Play a round first so the gaps are known.';return}
+ busy=true;btn.textContent='Writing your questions…';err.textContent='';
+ const examples=gk.map(g=>{const d=decks.find(x=>x.id===g.deck);return{kp:g.kp,name:g.name,topic:d.title,subject:deckSubject(d),existing:d.cards.filter(c=>c.k===g.kp).slice(0,6).map(c=>c.q),mistakes:g.misc}});
+ const prompt=`You write practice questions for a Primary 6 student in Singapore preparing for the PSLE (MOE syllabus, SEAB 2026 format, British spelling).
+Write 9 NEW multiple-choice flashcards (3 per weak topic below) that fix the student's gaps. Target the exact misconceptions shown. Do not repeat the existing questions. Each question at most 30 words; each option at most 12 words; 2 to 4 options; the correct option FIRST; a one-sentence explanation. Mix levels: l=1 recall, l=2 apply to a new set-up, l=3 tricky misconception.
+Weak topics (JSON): ${JSON.stringify(examples)}
+Reply with ONLY a JSON array of objects: {"kp": "<kp id from above>", "l": 1|2|3, "q": "...", "o": ["correct","wrong",...], "e": "..."}`;
+ try{
+  const v=await sample.json(prompt,{modelTier:'default'});
+  const arr=(Array.isArray(v)?v:[]).filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)&&x.o.length>=2&&x.o.length<=4&&gk.some(g=>g.kp===x.kp)).slice(0,12);
+  if(!arr.length)throw new Error('empty');
+  const t=Date.now();
+  const fresh=arr.map((x,i)=>{const g=gk.find(g=>g.kp===x.kp);return{id:'ai-'+t+'-'+i,src:g.deck,k:x.kp,l:[1,2,3].includes(+x.l)?+x.l:2,q:String(x.q).slice(0,240),o:x.o.map(o=>String(o).slice(0,120)),e:String(x.e||'').slice(0,240),ai:true}});
+  extra=[...extra,...fresh].slice(-300);buildDecks();
+  if(extraRef){try{await extraRef.set({cards:extra})}catch(e){}}
+  busy=false;const ids=new Set(fresh.map(f=>f.id));start(sortLv(allCards().filter(c=>ids.has(c.id))),'New gap questions',opt.secs||20);
+ }catch(e){busy=false;btn.textContent='Make new questions for my gaps';err.textContent=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Could not make questions this time. Try again.'}
+}
+function start(cards,mode,secs){
+ if(!cards.length)return;view='game';
+ G={cards,mode,secs,i:0,score:0,streak:0,bestStreak:0,right:0,miss:[],shaky:[],log:{},t0:performance.now(),lastLv:0,ext:3,pick:null,deckOf:c=>(decks.find(d=>d.cards.some(x=>x.id===c.id))||{}).id||''};
+ clearInterval(tick);tick=setInterval(()=>{const e=document.getElementById('sw');if(e)e.textContent=fmt(performance.now()-G.t0)},100);
+ card();
+}
+function card(){
+ view='game';const c=G.cards[G.i];if(!c)return end();
+ const up=G.i>0&&c.l!==G.lastLv;G.lastLv=c.l;
+ const mult=G.streak>=5?2:G.streak>=3?1.5:1,opts=sh(c.o.map((t,k)=>({t,k})));
+ app.innerHTML=`<div class="game-top" style="margin-top:18px"><div class="st"><span>Time</span><b id="sw">${fmt(performance.now()-G.t0)}</b></div><div class="st"><span>Score</span><b id="sc">${G.score}</b></div><div class="st"><span>Streak</span><b style="color:${G.streak>=3?'var(--sun)':'inherit'}">${G.streak}${mult>1?' ×'+mult:''}</b></div></div>
+ ${G.secs?`<div class="timer"><i id="bar"></i></div><div style="margin:-6px 0 12px"><button class="chip" id="ext" ${G.ext?'':'disabled'} title="Add 10 seconds to this card (key E)">+10 s · ${G.ext} chance${G.ext===1?'':'s'} left</button></div>`:''}${up?`<div class="banner pop">Level up! ${LV[c.l]} cards are worth more points.</div>`:''}
+ <div class="q pop"><div class="meta"><span>Card ${G.i+1} of ${G.cards.length} · ${esc(G.mode)}</span><span>${esc(c.deck)} · ${LV[c.l]}${c.ai?'<span class="ai">New</span>':''}</span></div><p>${esc(c.q)}</p></div>
+ <div id="opts">${opts.map((o,n)=>`<button class="opt" data-k="${o.k}"><span class="k">${n+1}</span><span>${esc(o.t)}</span></button>`).join('')}</div><div id="fb"></div>
+ <div style="display:flex;gap:8px"><button class="chip" id="mute">${muted?'Sound off':'Sound on'}</button><button class="chip" id="quit">End round</button></div>`;
+ app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k,b));
+ document.getElementById('mute').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on'};
+ document.getElementById('quit').onclick=end;
+ const xb=document.getElementById('ext');if(xb)xb.onclick=extend;
+ G.cs=performance.now();G.lim=G.base=G.secs*1000;G.locked=false;clearInterval(timer);
+ if(G.secs)timer=setInterval(()=>{const left=G.lim-(performance.now()-G.cs),b=document.getElementById('bar');if(!b)return;b.style.width=Math.max(0,Math.min(100,left/G.base*100))+'%';b.style.background=left<3000?'var(--bad)':'';if(left<=0)answer(-1,null)},100);
+}
+function extend(){
+ if(!G||G.locked||!G.secs||G.ext<=0)return;G.ext--;G.lim+=10000;G.base=G.lim-(performance.now()-G.cs);beep(660,.08);
+ const xb=document.getElementById('ext');if(xb){xb.textContent=`+10 s · ${G.ext} chance${G.ext===1?'':'s'} left`;if(!G.ext)xb.disabled=true}
+}
+function answer(k,btn){
+ if(G.locked)return;G.locked=true;clearInterval(timer);
+ const el=performance.now()-G.cs;
+ if(k<0){finish(-1,null,el,null);return}
+ G.pick={k,btn,el};btn.classList.add('sel');app.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+ const fb=document.getElementById('fb');
+ fb.innerHTML=`<div class="lab" style="margin:2px 0 6px">How sure are you?</div><div class="conf"><button class="chip" data-cf="sure">Sure <span class="sub" style="margin:0">(S)</span></button><button class="chip" data-cf="unsure">Not sure <span class="sub" style="margin:0">(N)</span></button><button class="chip" data-cf="guess">Guessed <span class="sub" style="margin:0">(G)</span></button></div>`;
+ fb.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{if(G.pick){const p=G.pick;G.pick=null;finish(p.k,p.btn,p.el,b.dataset.cf)}});
+}
+function finish(k,btn,el,conf){
+ const c=G.cards[G.i],ok=k===0;
+ app.querySelectorAll('.opt').forEach(b=>{if(+b.dataset.k===0)b.classList.add('ok')});
+ const wp=ok?null:(k<0?'(ran out of time)':c.o[k]),wm=!ok&&k>0&&c.m?(c.m[c.o[k]]||null):null;
+ G.log[c.id]={ok,wp,wm,conf:conf||'none',deck:G.deckOf(c)};const fb=document.getElementById('fb');
+ const cf=conf==='sure'?1:conf==='unsure'?0.6:0.3;
+ if(ok){G.streak++;G.right++;if(conf!=='sure')G.shaky.push(c);G.bestStreak=Math.max(G.bestStreak,G.streak);
+  const mult=G.streak>=5?2:G.streak>=3?1.5:1,base=[0,100,150,200][c.l],bonus=G.secs?Math.round(Math.max(0,G.secs*1000-el)/(G.secs*10)):0,pts=Math.round((base+bonus)*mult*cf);G.score+=pts;
+  fb.innerHTML=`<div class="fb ok"><b>+${pts}</b> in ${(el/1000).toFixed(1)} s${mult>1?' (streak ×'+mult+')':''}. ${esc(c.e)}${conf!=='sure'?`<div class="mis">Right, but you weren't sure. A different question on this idea will come back in a few days to check.</div>`:''}</div>`;beep(880,.12);
+ }else{G.streak=0;G.miss.push(c);if(btn)btn.classList.add('no');fb.innerHTML=`<div class="fb no"><b>${k<0?"Time's up.":'Not quite.'}</b> Answer: ${esc(c.o[0])}. ${esc(c.e)}${wm?`<div class="mis">This answer usually means: ${esc(wm)}</div>`:''}${conf==='sure'?`<div class="mis">You were sure, so this is an idea to re-learn, not a slip. It will come back as a new question.</div>`:''}</div>`;beep(220,.25)}
+ document.getElementById('sc').textContent=G.score;
+ const nx=document.createElement('button');nx.className='btn';nx.textContent=G.i+1<G.cards.length?'Next card':'See results';nx.onclick=()=>{G.i++;card()};fb.after(nx);nx.focus();
+}
+async function save(entry){
+ const now=Date.now();
+ const day=today();prog.recheck=prog.recheck||{};const RK={'sure-wrong':3,wrong:2,unsure:1};
+ const addRc=(key,due,from,why)=>{const o=prog.recheck[key];if(o&&(RK[o.why]||0)>(RK[why]||0)){o.due=Math.min(+o.due,due);return}prog.recheck[key]={due:o?Math.min(+o.due,due):due,from,why}};
+ for(const [id,v] of Object.entries(G.log)){const c={...cs(id)};c.s++;const card=allCards().find(x=>x.id===id),key=v.deck+'|'+(card?card.k:'');
+  if(v.ok){c.r++;if(v.conf==='sure'){c.b=Math.min(5,(c.b||0)+1);c.sd=[...new Set([...(c.sd||[]),day])].slice(-6);c.mis=false;
+     const rc=prog.recheck[key];if(rc&&rc.from!==id&&now>=+rc.due-12*3600e3)delete prog.recheck[key]}
+   else{c.b=Math.max(c.b||0,3);c.uc=(c.uc||0)+1;addRc(key,now+3*DAY,id,'unsure')}}
+  else{c.w++;c.b=1;c.wp=v.wp;c.wm=v.wm||null;if(v.conf==='sure'){c.mis=true;c.sw=(c.sw||0)+1}addRc(key,now+2*DAY,id,v.conf==='sure'?'sure-wrong':'wrong')}
+  c.lr=v.ok;c.lc=v.conf;c.last=now;prog.cards[id]=c}
+ for(const k of Object.keys(prog.recheck))if(!k.split('|')[1])delete prog.recheck[k];
+ prog.history=[...prog.history,entry].slice(-60);if(entry.score>(+prog.best.score||0))prog.best={score:entry.score,t:entry.t};
+ if(!progRef)return false;let ok=true;try{await progRef.set(prog)}catch(e){ok=false}await writeReport();return ok;
+}
+async function end(){
+ view='end';clearInterval(timer);clearInterval(tick);
+ const n=Object.keys(G.log).length,acc=n?G.right/n:0,ms=performance.now()-G.t0,prevBest=+prog.best.score||0;
+ const entry={t:Date.now(),mode:G.mode,score:G.score,acc:Math.round(acc*100),n,ms:Math.round(ms)},rank=RANK.filter(r=>acc>=r[0]).pop()[1];
+ app.innerHTML=`<div class="rank pop" style="margin-top:18px"><div class="sub" style="margin:0">Your rank</div><div class="big">${rank}</div><div class="sub" style="margin:6px 0 0" id="saved">${n?'Saving progress…':'No cards answered.'}</div></div>
+ <div class="strip"><div class="st"><span>Score</span><b>${G.score}</b></div><div class="st"><span>Right</span><b>${Math.round(acc*100)}%</b></div><div class="st"><span>Time</span><b>${fmt(ms)}</b></div><div class="st"><span>Best streak</span><b>${G.bestStreak}</b></div></div>
+ ${G.score>prevBest&&n?'<div class="banner">New best score!</div>':''}
+ ${G.shaky.length?`<div class="kp"><b>Right but not sure: ${G.shaky.length}</b><p class="note">These ideas come back in a few days as different questions, so a lucky guess can't count as mastered.</p></div>`:''}
+ ${G.miss.length?`<h2>Review (${G.miss.length})</h2>`+G.miss.map(c=>`<div class="miss">${esc(c.q)}<br><b style="color:var(--leaf)">${esc(c.o[0])}</b> <span style="color:var(--mut)">— ${esc(c.e)}</span></div>`).join('')+'<button class="btn" id="retry">Retry my mistakes</button>':(n?'<p class="sub">No mistakes. Brilliant!</p>':'')}
+ <button class="btn alt" id="rep">See progress</button><button class="btn alt" id="back">Back to decks</button>`;
+ const miss=G.miss.slice();const r=document.getElementById('retry');if(r)r.onclick=()=>start(sortLv(miss),'Retry mistakes',G.secs);
+ document.getElementById('back').onclick=()=>setTab('practise');document.getElementById('rep').onclick=()=>setTab('progress');
+ if(n){beep(660,.15);setTimeout(()=>beep(990,.2),160);const ok=await save(entry);const s=document.getElementById('saved');if(s)s.textContent=ok?'Progress saved.':'Progress could not be saved this time.'}
+}
+document.addEventListener('keydown',e=>{if(view==='game'&&G&&G.pick){const m={s:'sure',n:'unsure',g:'guess'}[String(e.key).toLowerCase()];if(m){const b=document.querySelector('[data-cf="'+m+'"]');if(b)b.click()}return}if(view!=='game'||!G||G.locked)return;if(e.key==='e'||e.key==='E'){extend();return}const n=+e.key;if(n>=1&&n<=4){const b=app.querySelectorAll('.opt')[n-1];if(b)b.click()}});
+
+/* ---------- loading ---------- */
+function tagsOf(m){if(!m||typeof m!=='object')return null;const o={};for(const [k,v] of Object.entries(m))if(v)o[String(k)]=String(v).slice(0,160);return Object.keys(o).length?o:null}
+function clean(d){
+ const kps=d.kps&&typeof d.kps==='object'?Object.fromEntries(Object.entries(d.kps).map(([k,v])=>[String(k),String(v)])):{};
+ const kmap=d.kmap&&typeof d.kmap==='object'?d.kmap:{};
+ const cards=(Array.isArray(d.cards)?d.cards:[]).filter(c=>c&&c.id&&Array.isArray(c.o)&&c.o.length>1).map(c=>({id:String(c.id),k:String(c.k||kmap[c.id]||'other'),l:[1,2,3].includes(+c.l)?+c.l:1,q:String(c.q),o:c.o.map(String),e:String(c.e||''),deck:String(d.title||d.id),m:tagsOf(c.m||(d.mtags&&d.mtags[c.id]))}));
+ if(cards.some(c=>c.k==='other'))kps.other=kps.other||'Other';
+ return{id:String(d.id),title:String(d.title||d.id),subject:d.subject?String(d.subject):'',code:d.code?String(d.code):'',source:d.source?String(d.source):'',order:+d.order||99,kps,cards};
+}
+function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[]}}
+let ready={decks:false,packs:false,catalog:false};
+function rerender(){if(!(ready.decks&&ready.packs&&ready.catalog))return;if(view==='load'){const h=(location.hash||'').slice(1);setTab(['inventory','practise','mark','progress'].includes(h)?h:'inventory');return}
+ if(view==='inventory')inventory();else if(view==='home')home();else if(view==='progress')progress()}
+async function boot(){
+ const to=setTimeout(()=>{if(view==='load')app.innerHTML='<p class="err" style="margin-top:20px">Still loading from Google Drive… If this stays, check the connection and reload.</p>'},10000);
+ db=await claude.use('db');
+ if(!db){clearTimeout(to);app.innerHTML='<p class="err" style="margin-top:20px">The hub could not open. Reload and sign in again.</p>';return}
+ const user=await claude.use('user');try{uid=user?await user.id():null}catch(e){uid=null}
+ if(uid){
+  progRef=db.doc('data/users/'+uid+'/progress');extraRef=db.doc('data/users/'+uid+'/extra');repRef=db.doc('reports/'+uid);ratRef=db.doc('data/users/'+uid+'/ratings');
+  try{const p=await progRef.get();if(p.exists){const d=p.data();prog={cards:{...(d.cards||{})},history:[...(d.history||[])],best:{...(d.best||{})},recheck:{...(d.recheck||{})}}}}catch(e){}
+  try{const x=await extraRef.get();if(x.exists){const d=x.data();extra=(Array.isArray(d.cards)?d.cards:[]).filter(c=>c&&c.id&&c.src&&Array.isArray(c.o)).map(c=>({id:String(c.id),src:String(c.src),k:String(c.k),l:+c.l||2,q:String(c.q),o:c.o.map(String),e:String(c.e||''),ai:true}))}}catch(e){}
+  try{const r=await ratRef.get();if(r.exists){const d=r.data();manual=Object.fromEntries(Object.entries(d.manual||{}).filter(([k,v])=>[0,1,2,3].includes(+v)).map(([k,v])=>[k,+v]))}}catch(e){}
+  try{const s=await db.collection('data/users/'+uid).get();attempts=s.docs.map(d=>d.data()).filter(a=>a&&String(a.id||'').startsWith('att-')&&+a.max>0).map(a=>({...a,t:+a.t||0,got:+a.got||0,max:+a.max,rows:Array.isArray(a.rows)?a.rows:[]}))}catch(e){}
+ }
+ sample=await claude.use('sample');
+ try{assets=await claude.use('assets')}catch(e){assets=null}
+ db.collection('submissions').onSnapshot(snap=>{subs=snap.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.pages)).map(x=>({id:String(x.id),pack:x.pack?String(x.pack):null,title:String(x.title||''),subject:String(x.subject||''),code:String(x.code||''),at:+x.at||0,pages:x.pages.map(String),kinds:Array.isArray(x.kinds)?x.kinds.map(String):[]})).sort((a,b)=>b.at-a.at);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
+ db.collection('reviews').onSnapshot(snap=>{reviews={};snap.docs.map(d=>d.data()).filter(x=>x&&x.sub).forEach(x=>reviews[String(x.sub)]=x);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
+ db.collection('decks').onSnapshot(snap=>{clearTimeout(to);rawDecks=snap.docs.map(d=>d.data()).filter(Boolean).map(clean).sort((a,b)=>a.order-b.order);buildDecks();if(!opt.decks.size)decks.forEach(d=>opt.decks.add(d.id));ready.decks=true;rerender()},e=>{clearTimeout(to);app.innerHTML='<p class="err" style="margin-top:20px">The hub could not be loaded.</p>'});
+ db.collection('packs').onSnapshot(snap=>{packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
+ db.collection('catalog').onSnapshot(snap=>{const d=(snap.docs.map(x=>x.data()).find(x=>x&&Array.isArray(x.topics)))||null;catalog=d&&Array.isArray(d.topics)?{...d,topics:d.topics.filter(t=>t&&t.code).map(t=>({code:String(t.code),subject:String(t.subject||''),name:String(t.name||''),level:String(t.level||''),size:String(t.size||''),batch:+t.batch||0}))}:{topics:[]};ready.catalog=true;rerender()},e=>{catalog={topics:[]};ready.catalog=true;rerender()});
+}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab&&['inventory','practise','mark','progress'].includes(h)&&view!=='load')setTab(h)});
+boot();
+}
+</script><footer id="hubfoot" class="wrap" style="padding-top:0"></footer>
+</body></html>
