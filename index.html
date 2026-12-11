@@ -167,7 +167,7 @@ function kpStats(){
   const cards=d.cards.filter(c=>c.k===k);if(!cards.length)continue;
   let s=0,r=0;const tried=cards.filter(c=>cs(c.id).s>0);tried.forEach(c=>{s+=cs(c.id).s;r+=cs(c.id).r});
   const acc=s?r/s:0,m=cards.filter(c=>mastered(c.id)).length,wk=cards.filter(c=>weak(c.id)).length;
-  const sureOk=cards.filter(c=>{const x=cs(c.id);return x.lr===true&&x.lc==='sure'}),days=new Set(sureOk.flatMap(c=>cs(c.id).sd||[])).size;
+  const sureOk=cards.filter(c=>{const x=cs(c.id);return x.lr===true&&!shaky(x)}),days=new Set(sureOk.flatMap(c=>cs(c.id).sd||[])).size;
   const mis=cards.filter(c=>cs(c.id).mis).length,lucky=cards.filter(c=>{const x=cs(c.id);return x.lr===true&&shaky(x)}).length,need=Math.min(3,cards.length);
   const hard=cards.filter(c=>{const x=cs(c.id);return x.s>0&&(x.lr===false||x.r/x.s<0.7)}).length;
   const status=!tried.length?'New':(acc<0.6||hard>=2||mis>=1)?'Gap':(acc>=0.85&&sureOk.length>=need&&days>=2&&m/cards.length>=0.5)?'Strong':'Building';
@@ -364,7 +364,7 @@ function checkReview(id){
  const p=x.pack&&packs[x.pack];const rr=Array.isArray(r.rows)?r.rows:[];
  const byN=Object.fromEntries(rr.map(q=>[String(q.n),q]));
  let mode,rows;
- if(p&&p.key&&p.key.length){mode='question';rows=p.key.map(s=>{const[n,kp,m]=String(s).split('|');const q=byN[n];const mm=+m||1;const g=q?Math.max(0,Math.min(mm,+q.g||0)):null;return{n,kp,m:mm,g,e:q&&g<mm&&ERR[q.e]?q.e:''}})}
+ if(p&&p.key&&p.key.length){mode='question';rows=p.key.map(s=>{const[n,kp,m]=String(s).split('|');const q=byN[n];const mm=+m||1;const g=q?Math.max(0,Math.min(mm,+q.g||0)):null;return{n,kp,m:mm,g,e:q&&g<mm&&ERR[q.e]?q.e:'',c:q&&['sure','unsure','guess'].includes(q.conf)?q.conf:''}})}
  else if(p){mode='kp';const lost={},ec={};rr.forEach(q=>{const l=Math.max(0,(+q.m||0)-(+q.g||0));if(l>0){lost[q.kp]=(lost[q.kp]||0)+l;if(ERR[q.e])ec[q.kp]=q.e}});
   const d=decks.find(z=>z.id===p.deck);rows=Object.keys((p.kps&&Object.keys(p.kps).length?p.kps:d?.kps)||{}).map(kp=>({kp,lost:lost[kp]||0,e:ec[kp]||''}))}
  else{mode='ext';const lost={},ec={};rr.forEach(q=>{const l=Math.max(0,(+q.m||0)-(+q.g||0));const c=q.code||'';if(l>0&&c){lost[c]=(lost[c]||0)+l;if(ERR[q.e])ec[c]=q.e}});rows=Object.keys(lost).map(c=>({code:c,lost:lost[c],e:ec[c]||''}));if(!rows.length)rows=[{code:'',lost:0,e:''}]}
@@ -441,7 +441,7 @@ async function saveMark(){
  let got,max,rows;
  if(M.mode==='question'){
   const un=M.rows.filter(r=>r.g==null);if(un.length){er.textContent=`Mark every question first (${un.length} left, e.g. ${un[0].n}).`;return}
-  rows=M.rows.map(r=>({n:r.n,kp:r.kp,m:r.m,g:r.g,e:r.g<r.m?(r.e||''):''}));got=rows.reduce((s,r)=>s+r.g,0);max=rows.reduce((s,r)=>s+r.m,0);
+  rows=M.rows.map(r=>({n:r.n,kp:r.kp,m:r.m,g:r.g,e:r.g<r.m?(r.e||''):'',c:r.c||''}));got=rows.reduce((s,r)=>s+r.g,0);max=rows.reduce((s,r)=>s+r.m,0);
  }else{
   got=parseFloat(M.got);max=parseFloat(M.max);
   if(!(max>0)||!(got>=0)||got>max){er.textContent='Enter the score and what it was out of.';return}
@@ -451,7 +451,13 @@ async function saveMark(){
  const t=M.date?new Date(M.date+'T12:00:00').getTime():Date.now();
  const a={id:'att-'+Date.now(),t,saved:Date.now(),pack:M.pack,title:M.mode==='ext'?String(M.title).slice(0,120):packs[M.pack].title,subject:M.mode==='ext'?M.subject:packs[M.pack].subject,got,max,mins:parseFloat(M.mins)||null,rows};if(M.sub)a.sub=M.sub;
  const btn=document.getElementById('save');btn.disabled=true;btn.textContent='Saving…';
- try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);await writeReport();
+ try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);
+  const dk=M.pack&&packs[M.pack]?.deck,dd=dk&&decks.find(d=>d.id===dk);
+  if(dd&&M.mode==='question'){prog.recheck=prog.recheck||{};const now=Date.now();let ch=false;
+   for(const r of rows){if(!dd.kps[r.kp])continue;const key=dd.id+'|'+r.kp;const shakyOk=r.g>=r.m&&(r.c==='unsure'||r.c==='guess'),sureBad=r.g<r.m&&r.c==='sure';
+    if((shakyOk||sureBad)&&!prog.recheck[key]){prog.recheck[key]={due:now+(sureBad?2:3)*DAY,from:'paper:'+r.n,why:sureBad?'sure-wrong':'unsure'};ch=true}}
+   if(ch&&progRef){try{await progRef.set(prog)}catch(e){}}}
+  await writeReport();
   app.innerHTML=`<div class="rank pop" style="margin-top:18px"><div class="sub" style="margin:0">Saved</div><div class="big">${Math.round(got/max*100)}%</div><div class="sub">${esc(a.title)} · ${got} / ${max}</div></div>
   ${(()=>{const c=errCounts([a]),tot=Object.values(c).reduce((s,v)=>s+v,0);return tot?'<h3>Where the marks went</h3>'+ebars(c):''})()}
   <button class="btn" id="gp">See progress and ratings</button><button class="btn alt" id="again">Back to submitted work</button>`;
@@ -517,7 +523,7 @@ function home(){
   <div class="st"><span>Weak cards</span><b>${wk}</b></div><div class="st"><span>Due for review</span><b>${du}</b></div></div>
  ${gk.length?`<div class="kp" style="border-color:var(--bad)"><div class="lab" style="margin:0 0 4px">Focus next</div>${gk.map(g=>`<div class="m">${esc(g.name)} · ${g.acc}% right · ${g.weak} weak</div>`).join('')}</div>
  <button class="btn" id="fix">Fix my gaps</button>${sample?'<button class="btn sky" id="gen">Make new questions for my gaps</button><div class="err" id="generr"></div>':''}`:''}
- ${rcd.length?`<button class="btn sky" id="rck">Re-check ${rcd.length} shaky idea${rcd.length>1?'s':''} with new questions</button>`:''}
+ ${rcd.length?`<button class="btn sky" id="rck">Re-check ${rcd.length} idea${rcd.length>1?'s':''} with new questions</button>`:''}
  ${du?`<button class="btn alt" id="due">Review ${du} card${du>1?'s':''} due today</button>`:''}
  <h2>Choose decks</h2>${subjChips(deckSubj,'dsub')}<div class="row"><button class="chip sm" id="selall">Select shown</button><button class="chip sm" id="selnone">Clear</button></div>
  <div id="decks">${shown.map(d=>{const s=deckStats(d);return`<label class="deck ${opt.decks.has(d.id)?'on':''}"><input type="checkbox" data-d="${esc(d.id)}" ${opt.decks.has(d.id)?'checked':''}><div><div class="t">${deckCode(d)?`<span class="code">${esc(deckCode(d))}</span> `:''}${esc(d.title)}</div><div class="m">${s.n} cards · ${s.seen} tried · ${s.wk} weak</div><div class="bar"><i style="width:${s.p}%"></i></div></div><div class="pct">${s.p}%</div></label>`}).join('')||'<p class="sub">No decks here yet.</p>'}</div>
@@ -528,7 +534,7 @@ function home(){
  <p class="lab">Time per card</p><div class="row" id="sec">${[5,10,20,0].map(n=>`<button class="chip" data-s="${n}" aria-pressed="${opt.secs===n}">${n?n+' s':'No limit'}</button>`).join('')}</div>
  <div class="err" id="err"></div>
  <button class="btn" id="go">Start custom review</button><button class="btn sky" id="full">Full review · every card, every deck</button>
- <p class="hint">After each answer, tap how sure you were. A card is mastered after 2 correct answers with the latest one right <b>and Sure</b>. Right-but-unsure or wrong-but-sure answers bring back a <b>different</b> question on the same idea a few days later. A knowledge point is Strong only with 3 different cards right and Sure, on at least 2 different days, and no wrong-but-sure answers.</p>
+ <p class="hint">A card is mastered after 2 correct answers with the latest one right. A wrong answer brings back a <b>different</b> question on the same idea 2 days later (the Re-check button), so one lucky answer can’t clear it. A knowledge point is Strong only with 3 different cards right, on at least 2 different days.</p>
  <h2>Recent rounds</h2>
  ${last.length?`<table class="hist"><tr><th>When</th><th>Round</th><th class="n">Score</th><th class="n">Right</th><th class="n">Time</th></tr>${last.map(h=>`<tr><td>${esc(dstr(h.t))}</td><td>${esc(h.mode)}</td><td class="n">${+h.score||0}</td><td class="n">${+h.acc||0}%</td><td class="n">${fmt(+h.ms||0)}</td></tr>`).join('')}</table><p class="hint" style="margin-top:8px">Best score: ${+prog.best.score||0}</p>`:'<p class="sub">No rounds yet.</p>'}
  ${progRef?'':'<p class="err">Progress cannot be saved right now. Sign in again.</p>'}`;
@@ -622,7 +628,7 @@ function extend(){
 function answer(k,btn){
  if(G.locked)return;G.locked=true;clearInterval(timer);
  const el=performance.now()-G.cs;
- if(k<0){finish(-1,null,el,null);return}
+ finish(k,btn,el,'none');return;
  G.pick={k,btn,el};btn.classList.add('sel');app.querySelectorAll('.opt').forEach(b=>b.disabled=true);
  const fb=document.getElementById('fb');
  fb.innerHTML=`<div class="lab" style="margin:2px 0 6px">How sure are you?</div><div class="conf"><button class="chip" data-cf="sure">Sure <span class="sub" style="margin:0">(S)</span></button><button class="chip" data-cf="unsure">Not sure <span class="sub" style="margin:0">(N)</span></button><button class="chip" data-cf="guess">Guessed <span class="sub" style="margin:0">(G)</span></button></div>`;
@@ -633,10 +639,10 @@ function finish(k,btn,el,conf){
  app.querySelectorAll('.opt').forEach(b=>{if(+b.dataset.k===0)b.classList.add('ok')});
  const wp=ok?null:(k<0?'(ran out of time)':c.o[k]),wm=!ok&&k>0&&c.m?(c.m[c.o[k]]||null):null;
  G.log[c.id]={ok,wp,wm,conf:conf||'none',deck:G.deckOf(c)};const fb=document.getElementById('fb');
- const cf=conf==='sure'?1:conf==='unsure'?0.6:0.3;
- if(ok){G.streak++;G.right++;if(conf!=='sure')G.shaky.push(c);G.bestStreak=Math.max(G.bestStreak,G.streak);
+ const shk=conf==='unsure'||conf==='guess',cf=conf==='unsure'?0.6:conf==='guess'?0.3:1;
+ if(ok){G.streak++;G.right++;if(shk)G.shaky.push(c);G.bestStreak=Math.max(G.bestStreak,G.streak);
   const mult=G.streak>=5?2:G.streak>=3?1.5:1,base=[0,100,150,200][c.l],bonus=G.secs?Math.round(Math.max(0,G.secs*1000-el)/(G.secs*10)):0,pts=Math.round((base+bonus)*mult*cf);G.score+=pts;
-  fb.innerHTML=`<div class="fb ok"><b>+${pts}</b> in ${(el/1000).toFixed(1)} s${mult>1?' (streak ×'+mult+')':''}. ${esc(c.e)}${conf!=='sure'?`<div class="mis">Right, but you weren't sure. A different question on this idea will come back in a few days to check.</div>`:''}</div>`;beep(880,.12);
+  fb.innerHTML=`<div class="fb ok"><b>+${pts}</b> in ${(el/1000).toFixed(1)} s${mult>1?' (streak ×'+mult+')':''}. ${esc(c.e)}${shk?`<div class="mis">Right, but you weren't sure. A different question on this idea will come back in a few days to check.</div>`:''}</div>`;beep(880,.12);
  }else{G.streak=0;G.miss.push(c);if(btn)btn.classList.add('no');fb.innerHTML=`<div class="fb no"><b>${k<0?"Time's up.":'Not quite.'}</b> Answer: ${esc(c.o[0])}. ${esc(c.e)}${wm?`<div class="mis">This answer usually means: ${esc(wm)}</div>`:''}${conf==='sure'?`<div class="mis">You were sure, so this is an idea to re-learn, not a slip. It will come back as a new question.</div>`:''}</div>`;beep(220,.25)}
  document.getElementById('sc').textContent=G.score;
  const nx=document.createElement('button');nx.className='btn';nx.textContent=G.i+1<G.cards.length?'Next card':'See results';nx.onclick=()=>{G.i++;card()};fb.after(nx);nx.focus();
@@ -646,7 +652,7 @@ async function save(entry){
  const day=today();prog.recheck=prog.recheck||{};const RK={'sure-wrong':3,wrong:2,unsure:1};
  const addRc=(key,due,from,why)=>{const o=prog.recheck[key];if(o&&(RK[o.why]||0)>(RK[why]||0)){o.due=Math.min(+o.due,due);return}prog.recheck[key]={due:o?Math.min(+o.due,due):due,from,why}};
  for(const [id,v] of Object.entries(G.log)){const c={...cs(id)};c.s++;const card=allCards().find(x=>x.id===id),key=v.deck+'|'+(card?card.k:'');
-  if(v.ok){c.r++;if(v.conf==='sure'){c.b=Math.min(5,(c.b||0)+1);c.sd=[...new Set([...(c.sd||[]),day])].slice(-6);c.mis=false;
+  if(v.ok){c.r++;if(v.conf!=='unsure'&&v.conf!=='guess'){c.b=Math.min(5,(c.b||0)+1);c.sd=[...new Set([...(c.sd||[]),day])].slice(-6);c.mis=false;
      const rc=prog.recheck[key];if(rc&&rc.from!==id&&now>=+rc.due-12*3600e3)delete prog.recheck[key]}
    else{c.b=Math.max(c.b||0,3);c.uc=(c.uc||0)+1;addRc(key,now+3*DAY,id,'unsure')}}
   else{c.w++;c.b=1;c.wp=v.wp;c.wm=v.wm||null;if(v.conf==='sure'){c.mis=true;c.sw=(c.sw||0)+1}addRc(key,now+2*DAY,id,v.conf==='sure'?'sure-wrong':'wrong')}
