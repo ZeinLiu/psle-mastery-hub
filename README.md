@@ -1,6 +1,6 @@
 # PSLE Mastery Hub
 
-A study hub for Primary School Leaving Examination (PSLE) Math and Science: an inventory of topics and practice packs, timed flashcards with spaced review and gap analysis, photo submission of written work, and marked feedback.
+A study hub for Primary School Leaving Examination (PSLE) Math, Science and English: an inventory of topics with summaries and practice packs, timed flashcards with spaced review, photo submission of written work, marked feedback, and a Progress tab that rates every topic automatically, tracks gaps by error type and schedules retests.
 
 **This repository holds code only.** Every card, pack, result and photo lives privately in the signed-in user's Google Drive, in a folder named `PSLE Mastery Hub data`. Visitors without access to that folder see only a sign-in button.
 
@@ -18,9 +18,14 @@ A study hub for Primary School Leaving Examination (PSLE) Math and Science: an i
 - A document at path `a/b/c` is the JSON file `a~b~c.json`.
 - Read-only bundles: `bundle~decks.json`, `bundle~packs.json`, `bundle~catalog.json`, each `{"docs": [ {id, ...}, ... ]}`. A per-document file with the same id overrides the bundle entry.
 - Content: `decks~<id>.json`, `packs~<id>.json`, `catalog~main.json`.
-- Written by the app: `data~users~<uid>~progress.json`, `~extra`, `~ratings`, `~att-<time>` (marked papers), `reports~<uid>.json` (gap report), `submissions~<id>.json`.
+- Topic summaries: `summaries~<code>.json` (key points, tricky highlights, exam focus).
+- Written by the app: `data~users~<uid>~progress.json`, `~extra`, `~att-<time>` (marked papers, gap-fix rounds and card drills), `reports~<uid>.json` (gap report), `submissions~<id>.json`, `requests~<code>--<time>.json` (gap-fix round requests).
 - Feedback on submitted work: `reviews~<submission id>.json`.
 - Photos and PDFs: the `uploads` sub-folder.
+
+## Ratings and gaps
+
+Ratings are worked out by the hub, never set by hand. A gap is a knowledge point plus an error type (C concept, K knowledge, A application, R reading, M mechanical slip, T time/technique). Retests fall due 1, 3, 7 and 14 days after a gap opens; a gap closes after two clean retests at least 7 days apart (at least one on paper) and reopens on a miss. Topic rating: 3 every knowledge point secure; 2 80%+ of marks secure or building with no concept/knowledge gap; 1 evidence with gaps; 0 nothing secure.
 
 ## Setup
 
