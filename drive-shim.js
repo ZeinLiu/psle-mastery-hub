@@ -110,7 +110,7 @@
     const next = {}; let pt = '';
     do {
       const r = await (await api(`${API}/files?q=${q(`'${folderId}' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'`)}&fields=nextPageToken,files(id,name,modifiedTime)&pageSize=1000${pt ? '&pageToken=' + q(pt) : ''}`)).json();
-      (r.files || []).forEach(f => { next[f.name] = { id: f.id, mt: f.modifiedTime }; });
+      (r.files || []).forEach(f => { if (!next[f.name] || f.modifiedTime > next[f.name].mt) next[f.name] = { id: f.id, mt: f.modifiedTime }; }); // newest copy wins while the claude.ai hub swaps a file
       pt = r.nextPageToken || '';
     } while (pt);
     const changed = new Set(Object.keys(next).filter(n => !index[n] || index[n].mt !== next[n].mt).concat(Object.keys(index).filter(n => !next[n])));
@@ -249,7 +249,7 @@
     if (obj && obj.mine) for (const [docId, d] of Object.entries(obj.mine)) { await writeFile(fileOf('data/users/' + uid() + '/' + docId), d); n++; }
     return n;
   }
-  function uid() { let h = 0; const s = String(email || 'me').toLowerCase(); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return 'g' + h.toString(36); }
+  function uid() { if (CFG.uid) return String(CFG.uid); let h = 0; const s = String(email || 'me').toLowerCase(); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return 'g' + h.toString(36); }
   window.hubImport = async (text) => { await ready; const n = await importBundle(JSON.parse(text)); await refreshIndex(); return n; };
   window.hubInfo = () => ({ email, folderId, files: Object.keys(index).length, uid: uid() });
   window.hubSignOut = () => { try { google.accounts.oauth2.revoke(token, () => {}); } catch (e) { } token = null; location.reload(); };

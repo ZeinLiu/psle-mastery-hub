@@ -473,7 +473,7 @@ async function saveMark(){
  const t=M.date?new Date(M.date+'T12:00:00').getTime():Date.now();
  const a={id:'att-'+Date.now(),t,saved:Date.now(),pack:M.pack,title:M.mode==='ext'?String(M.title).slice(0,120):packs[M.pack].title,subject:M.mode==='ext'?M.subject:packs[M.pack].subject,got,max,mins:parseFloat(M.mins)||null,rows};if(M.sub)a.sub=M.sub;
  const btn=document.getElementById('save');btn.disabled=true;btn.textContent='Saving…';
- try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);
+ try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue();
   const dk=M.pack&&packs[M.pack]?.deck,dd=dk&&decks.find(d=>d.id===dk);
   if(dd&&M.mode==='question'){prog.recheck=prog.recheck||{};const now=Date.now();let ch=false;
    for(const r of rows){if(!dd.kps[r.kp])continue;const key=dd.id+'|'+r.kp;const shakyOk=r.g>=r.m&&(r.c==='unsure'||r.c==='guess'),sureBad=r.g<r.m&&r.c==='sure';
@@ -621,12 +621,12 @@ function progress(){
  ${subjs.map(s=>{const A=ST.filter(o=>o.t.subject===s),on=A.filter(o=>o.x.r!=null),off=A.filter(o=>o.x.r==null);return`<h2>${s}</h2>${on.map(tRow).join('')||'<p class="hint">No topic assessed yet.</p>'}${off.length?`<details class="kp"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0">Not started yet (${off.length})</summary>${off.map(tRow).join('')}</details>`:''}`}).join('')}
  <details class="kp"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center">All attempts (${attempts.length})</summary>
  ${attempts.length?`<table class="hist"><tr><th>Date</th><th>Paper</th><th class="n">Score</th><th></th></tr>${attempts.slice().sort((a,b)=>b.t-a.t).map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${esc(a.title)}</td><td class="n">${+a.got}/${+a.max}</td><td><button class="chip sm" data-del="${esc(a.id)}">Delete</button></td></tr>`).join('')}</table><div class="err" id="dmsg"></div>`:'<p class="hint">No attempts yet.</p>'}</details>
- <button class="btn alt" id="copy">Copy report for Claude</button><div class="hint" id="cmsg"></div>`;
+ <button class="btn alt" id="copy">Copy report for Claude</button><div class="hint" id="cmsg"></div><div class="row" id="dsst" style="margin-top:8px;align-items:center">${dsLine()}</div>`;
  app.querySelectorAll('#psub .chip').forEach(b=>b.onclick=()=>{psubj=b.dataset.s;progress()});
  app.querySelectorAll('[data-drill]').forEach(b=>b.onclick=()=>drill(b.dataset.drill));
  app.querySelectorAll('[data-req]').forEach(b=>b.onclick=()=>requestRound(b.dataset.req));
  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap to confirm';return}
-  try{await db.collection('data/users/'+uid).doc(b.dataset.del).delete();attempts=attempts.filter(a=>a.id!==b.dataset.del);await writeReport();progress()}catch(e){document.getElementById('dmsg').textContent='Could not delete.'}});
+  try{await db.collection('data/users/'+uid).doc(b.dataset.del).delete();attempts=attempts.filter(a=>a.id!==b.dataset.del);dsQueue(5000);await writeReport();progress()}catch(e){document.getElementById('dmsg').textContent='Could not delete.'}});
  document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(reportText());document.getElementById('cmsg').textContent='Copied. Paste it to Claude.'}catch(e){document.getElementById('cmsg').textContent='Could not copy on this device.'}};
 }
 function drill(code){
@@ -639,7 +639,7 @@ async function requestRound(code){
  if(!db||!uid||!p){if(msg)msg.textContent='Sign in with Google to send a request.';return}
  const at=Date.now(),id=code+'--'+at;
  const doc={id,code,pack:p.id,title:t?t.name:code,at,status:'open',kps:[...new Set(S.open.map(g=>g.kp))],gaps:S.open.map(g=>({kp:g.kp,name:g.name,e:g.e,lost:g.lost,sure:g.sure,items:g.items.map(i=>({n:i.n,att:i.att,note:gapNote(i).slice(0,200)}))}))};
- try{await db.collection('requests').doc(id).set(doc);preq[code]=doc;progress()}catch(e){if(msg)msg.textContent='Could not send the request. Try again.'}
+ try{await db.collection('requests').doc(id).set(doc);preq[code]=doc;dsQueue(5000);progress()}catch(e){if(msg)msg.textContent='Could not send the request. Try again.'}
 }
 async function saveDrill(entry){
  if(!G.drill||!db||!uid)return;const code=G.drill.code,p=mainPack(code);if(!p)return;
@@ -647,7 +647,7 @@ async function saveDrill(entry){
  const S0=kpState(code),ge=kp=>(S0.open.find(g=>g.kp===kp)||{}).e||'K';const rows=Object.values(byKp).map(x=>({n:'cards',kp:x.kp,m:x.m,g:x.g,e:x.g<x.m?ge(x.kp):'',c:''}));if(!rows.length)return;
  const got=rows.reduce((s,r)=>s+r.g,0),max=rows.reduce((s,r)=>s+r.m,0);
  const a={id:'att-'+Date.now(),t:Date.now(),saved:Date.now(),kind:'drill',pack:p.id,title:'Card drill · '+(topics().find(x=>x.code===code)?.name||code),subject:p.subject,got,max,rows};
- try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a)}catch(e){}
+ try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue()}catch(e){}
 }
 
 function reportText(){
@@ -813,7 +813,7 @@ async function save(entry){
   c.lr=v.ok;c.lc=v.conf;c.last=now;prog.cards[id]=c}
  for(const k of Object.keys(prog.recheck))if(!k.split('|')[1])delete prog.recheck[k];
  prog.history=[...prog.history,entry].slice(-60);if(entry.score>(+prog.best.score||0))prog.best={score:entry.score,t:entry.t};
- if(!progRef)return false;let ok=true;try{await progRef.set(prog)}catch(e){ok=false}await writeReport();return ok;
+ if(!progRef)return false;let ok=true;try{await progRef.set(prog)}catch(e){ok=false}dsQueue();await writeReport();return ok;
 }
 async function end(){
  view='end';clearInterval(timer);clearInterval(tick);
@@ -830,6 +830,107 @@ async function end(){
  if(n){beep(660,.15);setTimeout(()=>beep(990,.2),160);if(G.drill)await saveDrill(entry);const ok=await save(entry);const s=document.getElementById('saved');if(s)s.textContent=ok?'Progress saved.':'Progress could not be saved this time.'}
 }
 document.addEventListener('keydown',e=>{if(view==='game'&&G&&G.pick){const m={s:'sure',n:'unsure',g:'guess'}[String(e.key).toLowerCase()];if(m){const b=document.querySelector('[data-cf="'+m+'"]');if(b)b.click()}return}if(view!=='game'||!G||G.locked)return;if(e.key==='e'||e.key==='E'){extend();return}const n=+e.key;if(n>=1&&n<=4){const b=app.querySelectorAll('.opt')[n-1];if(b)b.click()}});
+
+/* ---------- website sync: mirror the hub into the Drive folder the GitHub site reads, and pull back what the site saved ---------- */
+const DFOLDER='1u0lb80nOb3FVtP9scIOEiGWWdFYru1Vx',DGUID='main',DSRV='Google Drive',DPRE='data~users~'+DGUID+'~';
+const DSHARED=['catalog','packs','decks','summaries','reviews','requests'];
+let mcp=null,dsRef=null,ds={files:{},last:0},dsTimer=null,dsBusy=false,dsAgain=false,dsOff=false,dsMsg='',dsErr='';
+const hstr=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+':'+s.length};
+function dsQueue(ms){if(!mcp||!dsRef||dsOff)return;clearTimeout(dsTimer);dsTimer=setTimeout(()=>driveSync(),ms==null?15000:ms)}
+const dsCall=(tool,input)=>mcp.callTool(DSRV,tool,input,{cache:false});
+async function dsList(){
+ const out={};let pt='',guard=0;
+ do{const r=await dsCall('search_files',{query:`parentId = '${DFOLDER}' and trashed = false`,pageSize:100,excludeContentSnippets:true,...(pt?{pageToken:pt}:{})});
+  const p=r.payload&&typeof r.payload==='object'?r.payload:{},fs=Array.isArray(p.files)?p.files:[];
+  fs.forEach(f=>{if(!f||!f.id||!f.title||f.mimeType==='application/vnd.google-apps.folder')return;(out[f.title]=out[f.title]||[]).push({id:String(f.id),mt:String(f.modifiedTime||'')})});
+  pt=fs.length&&p.nextPageToken?String(p.nextPageToken):''}while(pt&&++guard<20);
+ for(const k in out)out[k].sort((a,b)=>b.mt.localeCompare(a.mt));
+ return out;
+}
+function b64json(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))}
+async function dsRead(id){
+ const r=await dsCall('download_file_content',{fileId:id});
+ for(const b of r.content||[]){const res=b&&(b.resource||b);if(!res)continue;
+  if(typeof res.blob==='string'){try{return b64json(res.blob)}catch(e){}}
+  if(b.type==='resource'&&typeof res.text==='string'){try{return JSON.parse(res.text)}catch(e){}}}
+ const p=r.payload;if(p&&typeof p==='object'){for(const k of ['content','base64Content','data'])if(typeof p[k]==='string'){try{return b64json(p[k])}catch(e){}}}
+ return null;
+}
+async function dsWrite(name,obj,list){
+ const text=JSON.stringify(obj),h=hstr(text),rec=ds.files[name],cur=list[name]||[];
+ if(rec&&rec.h===h&&cur.length===1&&cur[0].id===rec.id&&cur[0].mt===rec.mt)return 0;
+ if(text.length>900000)throw new Error(name+' is too large to mirror');
+ const r=await dsCall('create_file',{title:name,parentId:DFOLDER,textContent:text,contentMimeType:'application/json',disableConversionToGoogleType:true});
+ const p=r.payload&&typeof r.payload==='object'?r.payload:{};if(!p.id)throw new Error('Drive did not return a file id');
+ ds.files[name]={id:String(p.id),h,mt:String(p.modifiedTime||'')};
+ for(const f of cur)if(f.id!==p.id){try{await dsCall('trash_file',{fileId:f.id})}catch(e){}}
+ return 1;
+}
+async function dsTrash(name,list){for(const f of list[name]||[]){try{await dsCall('trash_file',{fileId:f.id})}catch(e){}}delete ds.files[name];delete list[name]}
+function mergeProg(d){
+ let ch=false;const cards=d&&d.cards&&typeof d.cards==='object'?d.cards:{};
+ for(const [id,c] of Object.entries(cards)){if(!c||typeof c!=='object')continue;const mine=prog.cards[id];if(!mine||(+c.last||0)>(+mine.last||0)){prog.cards[id]=c;ch=true}}
+ const seen=new Set(prog.history.map(x=>x&&x.t+'|'+x.mode));
+ for(const x of Array.isArray(d.history)?d.history:[])if(x&&x.t&&!seen.has(x.t+'|'+x.mode)){prog.history.push(x);ch=true}
+ prog.history.sort((a,b)=>a.t-b.t);prog.history=prog.history.slice(-60);
+ if(d.best&&(+d.best.score||0)>(+prog.best.score||0)){prog.best=d.best;ch=true}
+ for(const [k,v] of Object.entries(d.recheck||{})){if(!v)continue;const o=prog.recheck[k];if(!o){prog.recheck[k]=v;ch=true}else if(+v.due<+o.due){o.due=+v.due;ch=true}}
+ return ch;
+}
+async function driveSync(manual){
+ if(!mcp||!dsRef||!uid)return;if(manual)dsOff=false;if(dsOff)return;
+ if(dsBusy){dsAgain=true;return}dsBusy=true;dsErr='';
+ let wrote=0,pulled=0;
+ try{
+  const list=await dsList();
+  /* 1. pull what the website saved */
+  let progCh=false,extraCh=false;
+  for(const [name,arr] of Object.entries(list)){
+   const f=arr[0],rec=ds.files[name];
+   if(name.startsWith(DPRE)&&name.endsWith('.json')){
+    if(rec&&rec.id===f.id&&rec.mt===f.mt)continue;
+    if(rec&&rec.mt&&f.mt<=rec.mt)continue;
+    const doc=name.slice(DPRE.length,-5);
+    if(doc.startsWith('att-')&&!attempts.some(a=>a.id===doc)&&rec)continue; /* deleted here: trashed below */
+    const d=await dsRead(f.id);if(!d||typeof d!=='object')continue;pulled++;
+    if(doc.startsWith('att-')){if(+d.max>0&&!attempts.some(a=>a.id===doc)){const a={...d,id:doc,t:+d.t||0,got:+d.got||0,max:+d.max,rows:Array.isArray(d.rows)?d.rows:[]};await db.collection('data/users/'+uid).doc(doc).set(a);attempts.push(a);ds.files[name]={id:f.id,h:hstr(JSON.stringify(a)),mt:f.mt}}}
+    else if(doc==='progress'){if(mergeProg(d))progCh=true}
+    else if(doc==='extra'){const have=new Set(extra.map(c=>c.id));for(const c of Array.isArray(d.cards)?d.cards:[])if(c&&c.id&&c.src&&Array.isArray(c.o)&&!have.has(String(c.id))){extra.push({id:String(c.id),src:String(c.src),k:String(c.k),l:+c.l||2,q:String(c.q),o:c.o.map(String),e:String(c.e||''),ai:true});extraCh=true}}
+   }else if(name.startsWith('requests~')&&name.endsWith('.json')&&!rec){
+    const d=await dsRead(f.id);const id=name.slice(9,-5);
+    if(d&&d.code&&!preq[d.code]){await db.collection('requests').doc(id).set({...d,id,status:'open',from:'website'});pulled++}
+    await dsTrash(name,list);
+   }
+  }
+  if(progCh&&progRef)await progRef.set(prog);
+  if(extraCh&&extraRef){buildDecks();await extraRef.set({cards:extra})}
+  /* 2. push the hub to the website */
+  for(const c of DSHARED){const s=await db.collection(c).get();const docs=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.id).localeCompare(String(b.id)));wrote+=await dsWrite('bundle~'+c+'.json',{docs},list)}
+  wrote+=await dsWrite(DPRE+'progress.json',prog,list);
+  wrote+=await dsWrite(DPRE+'extra.json',{cards:extra},list);
+  const ids=new Set(attempts.map(a=>a.id));
+  for(const a of attempts)wrote+=await dsWrite(DPRE+a.id+'.json',a,list);
+  for(const name of Object.keys(list))if(name.startsWith(DPRE+'att-')&&!ids.has(name.slice(DPRE.length,-5))&&ds.files[name])await dsTrash(name,list);
+  ds.last=Date.now();await dsRef.set(ds);
+  dsMsg=`Website synced ${new Date(ds.last).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`+(wrote||pulled?` (${wrote} sent, ${pulled} received)`:'');
+  if(pulled){MEMO&&Object.keys(MEMO).forEach(k=>delete MEMO[k]);rerender()}
+ }catch(e){
+  const c=e&&e.code;
+  if(['server_not_connected','needs_reauth','not_in_manifest','blocked_by_policy','approval_required','not_granted','capability_disabled','capability_removed','consent_required'].includes(c))dsOff=true;
+  dsErr=c==='server_not_connected'?'Website sync needs the Google Drive connector: add it in claude.ai Settings → Connectors.':c==='needs_reauth'?'Website sync: reconnect Google Drive in claude.ai Settings → Connectors.':c==='approval_required'||c==='not_in_manifest'||c==='consent_required'?'Website sync is waiting for permission to use Google Drive.':'Website sync failed this time'+(e&&e.message?': '+String(e.message).slice(0,120):'')+'. It tries again later.';
+ }finally{dsBusy=false;const st=document.getElementById('dsst');if(st)st.innerHTML=dsLine();if(dsAgain){dsAgain=false;dsQueue(3000)}}
+}
+const dsLine=()=>!mcp?'':`<span class="${dsErr?'err':'hint'}" style="display:inline">${esc(dsErr||dsMsg||(dsBusy?'Syncing the website…':'Website sync is on.'))}</span> <button class="chip sm" id="dsnow">Sync website now</button>`;
+async function dsBoot(){
+ try{mcp=await claude.use('mcp')}catch(e){mcp=null}
+ if(!mcp||!uid||!db)return;
+ dsRef=db.doc('data/users/'+uid+'/drivesync');
+ try{const s=await dsRef.get();if(s.exists){const d=s.data();ds={files:d.files&&typeof d.files==='object'?d.files:{},last:+d.last||0}}}catch(e){}
+ const st=document.getElementById('dsst');if(st)st.innerHTML=dsLine();
+ dsQueue(4000);
+ setInterval(()=>{if(!document.hidden)dsQueue(0)},10*60e3);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ds.last>5*60e3)dsQueue(1000)});
+}
 
 /* ---------- loading ---------- */
 function tagsOf(m){if(!m||typeof m!=='object')return null;const o={};for(const [k,v] of Object.entries(m))if(v)o[String(k)]=String(v).slice(0,160);return Object.keys(o).length?o:null}
@@ -858,12 +959,14 @@ async function boot(){
  sample=await claude.use('sample');
  try{assets=await claude.use('assets')}catch(e){assets=null}
  db.collection('submissions').onSnapshot(snap=>{subs=snap.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.pages)).map(x=>({id:String(x.id),pack:x.pack?String(x.pack):null,title:String(x.title||''),subject:String(x.subject||''),code:String(x.code||''),at:+x.at||0,pages:x.pages.map(String),kinds:Array.isArray(x.kinds)?x.kinds.map(String):[]})).sort((a,b)=>b.at-a.at);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
- db.collection('reviews').onSnapshot(snap=>{reviews={};snap.docs.map(d=>d.data()).filter(x=>x&&x.sub).forEach(x=>reviews[String(x.sub)]=x);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
- db.collection('decks').onSnapshot(snap=>{clearTimeout(to);rawDecks=snap.docs.map(d=>d.data()).filter(Boolean).map(clean).sort((a,b)=>a.order-b.order);buildDecks();if(!opt.decks.size)decks.forEach(d=>opt.decks.add(d.id));ready.decks=true;rerender()},e=>{clearTimeout(to);app.innerHTML='<p class="err" style="margin-top:20px">The hub could not be loaded.</p>'});
- db.collection('requests').onSnapshot(snap=>{preq={};snap.docs.map(d=>d.data()).filter(x=>x&&x.code).sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(x=>preq[String(x.code)]={code:String(x.code),at:+x.at||0,status:String(x.status||'open'),pack:x.pack_built?String(x.pack_built):null});if(view==='progress')progress()},e=>{});
- db.collection('summaries').onSnapshot(snap=>{sums={};snap.docs.map(d=>cleanSum(d.data())).filter(Boolean).forEach(x=>sums[x.code]=x);rerender()},e=>{});
-db.collection('packs').onSnapshot(snap=>{packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
- db.collection('catalog').onSnapshot(snap=>{const d=(snap.docs.map(x=>x.data()).find(x=>x&&Array.isArray(x.topics)))||null;catalog=d&&Array.isArray(d.topics)?{...d,topics:d.topics.filter(t=>t&&t.code).map(t=>({code:String(t.code),subject:String(t.subject||''),name:String(t.name||''),level:String(t.level||''),size:String(t.size||''),batch:+t.batch||0}))}:{topics:[]};ready.catalog=true;rerender()},e=>{catalog={topics:[]};ready.catalog=true;rerender()});
+ db.collection('reviews').onSnapshot(snap=>{dsQueue(20000);reviews={};snap.docs.map(d=>d.data()).filter(x=>x&&x.sub).forEach(x=>reviews[String(x.sub)]=x);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
+ db.collection('decks').onSnapshot(snap=>{dsQueue(20000);clearTimeout(to);rawDecks=snap.docs.map(d=>d.data()).filter(Boolean).map(clean).sort((a,b)=>a.order-b.order);buildDecks();if(!opt.decks.size)decks.forEach(d=>opt.decks.add(d.id));ready.decks=true;rerender()},e=>{clearTimeout(to);app.innerHTML='<p class="err" style="margin-top:20px">The hub could not be loaded.</p>'});
+ db.collection('requests').onSnapshot(snap=>{dsQueue(20000);preq={};snap.docs.map(d=>d.data()).filter(x=>x&&x.code).sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(x=>preq[String(x.code)]={code:String(x.code),at:+x.at||0,status:String(x.status||'open'),pack:x.pack_built?String(x.pack_built):null});if(view==='progress')progress()},e=>{});
+ db.collection('summaries').onSnapshot(snap=>{dsQueue(20000);sums={};snap.docs.map(d=>cleanSum(d.data())).filter(Boolean).forEach(x=>sums[x.code]=x);rerender()},e=>{});
+db.collection('packs').onSnapshot(snap=>{dsQueue(20000);packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
+ db.collection('catalog').onSnapshot(snap=>{dsQueue(20000);const d=(snap.docs.map(x=>x.data()).find(x=>x&&Array.isArray(x.topics)))||null;catalog=d&&Array.isArray(d.topics)?{...d,topics:d.topics.filter(t=>t&&t.code).map(t=>({code:String(t.code),subject:String(t.subject||''),name:String(t.name||''),level:String(t.level||''),size:String(t.size||''),batch:+t.batch||0}))}:{topics:[]};ready.catalog=true;rerender()},e=>{catalog={topics:[]};ready.catalog=true;rerender()});
+ dsBoot();
+ document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#dsnow');if(t){t.disabled=true;driveSync(true)}});
 }
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab&&['inventory','practise','mark','progress'].includes(h)&&view!=='load')setTab(h)});
 boot();
