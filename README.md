@@ -23,6 +23,10 @@ A study hub for Primary School Leaving Examination (PSLE) Math, Science and Engl
 - Feedback on submitted work: `reviews~<submission id>.json`.
 - Photos and PDFs: the `uploads` sub-folder.
 
+## Sync with the claude.ai hub
+
+The claude.ai hub is the main copy. Whenever it is open (on load, after each save, and every 10 minutes) it uses its Google Drive connector to mirror everything into this folder: `bundle~<collection>.json` for catalog, packs, decks, summaries, reviews and gap-fix requests, and the student's record as `data~users~main~*`. It also pulls back marks, flashcard progress and gap-fix requests saved on this website. `config.js` sets `uid: "main"` so every Google account that signs in sees that one record. While a file is being swapped the newest copy wins.
+
 ## Ratings and gaps
 
 Ratings are worked out by the hub, never set by hand. A gap is a knowledge point plus an error type (C concept, K knowledge, A application, R reading, M mechanical slip, T time/technique). Retests fall due 1, 3, 7 and 14 days after a gap opens; a gap closes after two clean retests at least 7 days apart (at least one on paper) and reopens on a miss. Topic rating: 3 every knowledge point secure; 2 80%+ of marks secure or building with no concept/knowledge gap; 1 evidence with gaps; 0 nothing secure.
