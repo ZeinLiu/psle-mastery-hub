@@ -142,10 +142,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612290751"></script>
+<script src="config.js?v=202612291022"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612290751"></script>
-<script src="extras.js?v=202612290751" defer></script>
+<script src="drive-shim.js?v=202612291022"></script>
+<script src="extras.js?v=202612291022" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -506,7 +506,7 @@ const attKind=a=>a.kind==='drill'?'drill':packs[a.pack]?.round?'round':'paper';
 function topicEvents(code){
  const ev=[];
  for(const a of topicAttempts(code)){const byKp={};
-  for(const r0 of a.rows||[]){const r=r0.m==null&&+r0.lost>0?{...r0,m:+r0.lost,g:0}:r0;if(!r.kp||r.m==null)continue;const x=byKp[r.kp]=byKp[r.kp]||{kp:r.kp,got:0,max:0,lost:[]};x.got+=+r.g||0;x.max+=+r.m;
+  for(const r0 of a.rows||[]){const r=r0.m==null&&r0.kp?(+r0.lost>0?{...r0,m:+r0.lost,g:0}:{...r0,m:1,g:1}):r0; /* kp-mode rows: a KP with nothing lost counts as clean */if(!r.kp||r.m==null)continue;const x=byKp[r.kp]=byKp[r.kp]||{kp:r.kp,got:0,max:0,lost:[]};x.got+=+r.g||0;x.max+=+r.m;
    if((+r.g||0)<+r.m)x.lost.push({n:r.n||'',e:r.e||(attKind(a)==='drill'?'K':'?'),lost:+r.m-(+r.g||0),c:r.c||''})}
   for(const x of Object.values(byKp))ev.push({...x,t:a.t,att:a.id,sub:a.sub||null,kind:attKind(a),title:a.title});}
  return ev;
