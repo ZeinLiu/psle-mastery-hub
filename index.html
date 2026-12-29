@@ -125,6 +125,7 @@ details.cat{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padd
 details.papers{margin:0 14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}details.papers>summary{cursor:pointer;min-height:48px;display:flex;flex-direction:column;justify-content:center;padding:6px 12px;font-weight:800}details.papers>summary .mt{font-weight:400}
 .pp{padding:10px 12px;border-top:1px solid var(--line)}.pp .ph{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pp .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.ck input{width:22px;height:22px;accent-color:var(--leaf)}
+.bp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;padding:8px 12px 12px}.bp a{display:block;text-decoration:none;color:var(--ink);font-size:12px}.bp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:4px}
 table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.hist .n{text-align:right;white-space:nowrap}
 </style>
 <main id="app" aria-live="polite"><p class="sub" style="margin-top:20px">Loading the hub…</p></main>
@@ -147,10 +148,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291142"></script>
+<script src="config.js?v=202612291228"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291142"></script>
-<script src="extras.js?v=202612291142" defer></script>
+<script src="drive-shim.js?v=202612291228"></script>
+<script src="extras.js?v=202612291228" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -276,13 +277,13 @@ function sumBox(code){const x=sums[code];if(!x)return '';const L=(c,h,a)=>a.leng
 function cleanSum(d){if(!d||!d.code)return null;const A=a=>Array.isArray(a)?a.filter(v=>typeof v==='string'&&v.trim()).map(v=>v.slice(0,400)).slice(0,12):[];return{code:String(d.code),key:A(d.key),tricky:A(d.tricky),focus:A(d.focus)}}
 function topicRow(t){
  const ps=packsFor(t.code).filter(p=>!p.round),rt=rating(t.code),PP=papersFor(t.code);
- if(!ps.length){const ds=decksFor(t.code);if(ds.length)return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · flashcards${t.size==='cards'?'':' · practice pack not built yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}
+ if(!ps.length){const ds=decksFor(t.code);if(ds.length)return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · flashcards${t.size==='cards'?'':' · practice pack not built yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
  ${ds.map(d=>{const st=deckStats(d);return `<div class="pk"><div><b>${esc(d.title)}</b><div class="mt">${st.n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div></div>
   <div class="row" style="margin:0"><button class="btn inl alt" data-cards="${esc(d.id)}">Practise cards</button></div>
   <div class="mt">Rating: ${esc(rt.why)}</div></div>`}).join('')}</details>`}
- if(!ps.length)return `<details class="topic plan"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
+ if(!ps.length)return `<details class="topic plan"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
  const last=attempts.filter(a=>ps.some(p=>p.id===a.pack)).sort((a,b)=>b.t-a.t)[0];
- return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}
+ return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
  <details class="papers"><summary><span>Test papers (${PP.length})</span><span class="mt">practice, gap-fix and retest rounds, mock papers</span></summary>
  ${PP.map(p=>{const k=paperKind(p,t.code),sb=subFor(p.id),la=attempts.filter(a=>a.pack===p.id).sort((a,b)=>b.t-a.t)[0];return`<div class="pp"><div class="ph"><span class="tag ${k==='Practice paper'?'rn':k.startsWith('Retest')?'Unconf':k.startsWith('Gap')?'Building':'r2'}">${esc(k)}</span><b>${esc(p.title)}</b></div>
   <div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}added ${esc(p.added)}${la?` · last mark ${Math.round(pct(la)*100)}% on ${esc(dstr(la.t))}`:' · not marked yet'}</div>
@@ -295,6 +296,8 @@ function topicRow(t){
   <div class="mt">Rating: ${esc(rt.why)}</div></div>`}).join('')}</details>`;
 }
 
+function bookPages(code){if(window.hubInfo)return[];const out=[],seen=new Set();for(const m of mats){const r=m.result&&m.result.pages_by_topic;const L=r&&Array.isArray(r[code])?r[code]:[];for(const x of L){const id=String(x&&x.id||'');if(!/^[A-Za-z0-9_-]{6,80}$/.test(id)||seen.has(id))continue;seen.add(id);out.push({id,p:+x.p||0,t:String(x.t||'').slice(0,60),src:m.title})}}return out.sort((a,b)=>(a.p||999)-(b.p||999))}
+const bookBox=code=>{const B=bookPages(code);if(!B.length)return'';return`<details class="papers"><summary><span>Book pages (${B.length})</span><span class="mt">your photos of the matching pages in the book</span></summary><div class="bp">${B.map(b=>`<a href="/_blob/${esc(b.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(b.id)}" alt="Book page ${b.p||''}" loading="lazy"><span>${b.p?'p. '+b.p+' · ':''}${esc(b.t)}</span></a>`).join('')}</div></details>`};
 const matLine=m=>{const done=m.status==='done',r=m.result||{};const t=m.code?(topics().find(x=>x.code===m.code)||{}).name||m.code:'';
  return`<div class="kp" style="padding:10px 12px;margin:8px 0"><div class="ph" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${done?'Strong':m.status==='working'?'Building':'rn'}">${done?'Added':m.status==='working'?'Working on it':'Waiting for Claude'}</span><b>${esc(m.title||m.type)}</b></div>
  <div class="mt">${esc(dstr(m.at))} · ${esc(m.subject)}${t?' · '+esc(t):''} · ${+(m.pages||[]).length} item${(m.pages||[]).length===1?'':'s'}</div>${done?`<div class="mt">${esc(String(r.summary||'Added to the hub.'))}</div>`:''}</div>`};
