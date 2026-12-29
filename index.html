@@ -47,6 +47,13 @@ h3{font-size:18px;font-weight:700}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
 .jumprow{margin:6px 0 0;padding:0 14px}.jump{background:none;border:0;padding:6px 0;min-height:36px;color:var(--sky);font:700 14px Nunito,system-ui,sans-serif;cursor:pointer;text-align:left}.jump:hover{text-decoration:underline}details.jumped>summary{outline:2px solid var(--sky);outline-offset:2px;border-radius:10px;transition:outline-color .6s}
 .psum .pnum{margin:2px 0 4px;font-size:14px}.psum .kpl .tag{white-space:nowrap}
+.inp{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);font:500 16px Nunito,system-ui,sans-serif;margin:6px 0}
+.chb{border-color:var(--sky)}.chb .row{flex-wrap:wrap}.chrow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;margin:4px 0}
+.chintro{border-left:4px solid var(--sky);font-size:15px}.chq{margin:12px 0}.chh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.chh .tag{margin-left:auto}
+.chscene{margin:8px 0 4px;font-style:italic;color:var(--mut)}.chqq{margin:6px 0;font-weight:700}.chtab{margin:6px 0}
+.chopts{display:flex;flex-direction:column;gap:6px;margin-top:6px}.chop{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer}
+.chop input{margin-top:4px;width:18px;height:18px;flex:none}.chop.ok{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,var(--card))}.chop.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+.chres{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.chres details summary{cursor:pointer;font-weight:700;color:var(--sky);min-height:36px;display:flex;align-items:center}
 </style></head><body>
 <div class="wrap">
 <style>header{display:flex;gap:14px;align-items:center}.sprout{width:56px;height:56px;flex:none}</style>
@@ -151,10 +158,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291358"></script>
+<script src="config.js?v=202612291420"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291358"></script>
-<script src="extras.js?v=202612291358" defer></script>
+<script src="drive-shim.js?v=202612291420"></script>
+<script src="extras.js?v=202612291420" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -703,7 +710,7 @@ function progress(){
    <div class="hint">${kind==='retest'?`Retest round: fresh questions on ${R.due.length} Strong KP${R.due.length>1?'s':''} to confirm${S.open.length?` and ${S.open.length} open gap${S.open.length>1?'s':''} to fix`:''}.`:kind==='gapfix'?'Gap-fix round: fresh questions on the open gaps only.':''}${R.wait.length?` ${R.wait.length} Strong KP${R.wait.length>1?'s':''} can be retested from ${esc(dstr(R.from))}.`:''}</div><div class="hint" id="rq-${esc(t.code)}"></div>`})()}
   ${(()=>{const R=reportsFor(t.code);return R.length?`<div class="m">Latest gap report: <a href="${url(R[0].practice)}">${esc(R[0].title)}</a></div>`:''})()}
   ${req&&req.status==='built'&&packs[req.pack]?`<div class="m">Round ready: <b>${esc(packs[req.pack].title)}</b> (in the Inventory tab)</div>`:''}
-  <div class="lab" style="margin-top:10px">Attempts (${att.length})</div>${att.length?`<table class="hist"><tr><th>Date</th><th>Type</th><th class="n">Score</th><th class="n">%</th></tr>${att.map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${packs[a.pack]&&packs[a.pack].code!==t.code?'Mock paper':attKind(a)==='round'?(packs[a.pack]&&packs[a.pack].type==='retest'?'Retest round':'Gap-fix round'):{paper:'Paper',drill:'Card drill'}[attKind(a)]}</td>${(()=>{const mp=packs[a.pack]&&packs[a.pack].code!==t.code?packs[a.pack]:null;let g=+a.got,m=+a.max;if(mp){g=0;m=0;for(const r of a.rows||[])if(mockKp(mp,r.kp,t.code)){g+=+r.g||0;m+=+r.m||0}}return`<td class="n">${g}/${m}</td><td class="n">${m?Math.round(g/m*100):0}</td>`})()}</tr>`).join('')}</table>`:'<p class="hint">No attempts yet.</p>'}</div></details>`};
+  <div class="lab" style="margin-top:10px">Attempts (${att.length})</div>${att.length?`<table class="hist"><tr><th>Date</th><th>Type</th><th class="n">Score</th><th class="n">%</th></tr>${att.map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${packs[a.pack]&&packs[a.pack].code!==t.code?'Mock paper':attKind(a)==='round'?(packs[a.pack]&&packs[a.pack].type==='retest'?'Retest round':'Gap-fix round'):(a.ch?'Challenge':{paper:'Paper',drill:'Card drill'}[attKind(a)])}</td>${(()=>{const mp=packs[a.pack]&&packs[a.pack].code!==t.code?packs[a.pack]:null;let g=+a.got,m=+a.max;if(mp){g=0;m=0;for(const r of a.rows||[])if(mockKp(mp,r.kp,t.code)){g+=+r.g||0;m+=+r.m||0}}return`<td class="n">${g}/${m}</td><td class="n">${m?Math.round(g/m*100):0}</td>`})()}</tr>`).join('')}</table>`:'<p class="hint">No attempts yet.</p>'}</div></details>`};
  app.innerHTML=`${subjChips(psubj,'psub')}
  <div class="kp today"><div class="lab">Today</div>${dueNow.length?`<div class="m"><b>${dueNow.length} retest${dueNow.length>1?'s':''} due</b></div><ul class="gl">${dueNow.slice(0,4).map(g=>`<li><span class="code">${esc(g.code)}</span> ${esc(g.name)} · ${esc(g.e)} ${esc(ERR[g.e]||'')}</li>`).join('')}</ul>`:'<div class="m">No retests due today.</div>'}
  ${nextFix?`<div class="m" style="margin-top:6px">Next best fix: <b>${esc(nextFix.code)} ${esc(nextFix.name)}</b> (${esc(ERR[nextFix.e]||nextFix.e)} gap, ${nextFix.lost} mark${nextFix.lost>1?'s':''} at stake)</div>`:''}</div>
@@ -818,6 +825,7 @@ function home(){
  <div class="err" id="err"></div>
  <button class="btn" id="go">Start custom review</button><button class="btn sky" id="full">Full review · every card, every deck</button>
  <p class="hint">A card is mastered after 2 correct answers with the latest one right. A wrong answer brings back a <b>different</b> question on the same idea 2 days later (the Re-check button), so one lucky answer can’t clear it. A knowledge point is Strong only with 3 different cards right, on at least 2 different days.</p>
+ ${chBuilder()}
  <h2>Recent rounds</h2>
  ${last.length?`<table class="hist"><tr><th>When</th><th>Round</th><th class="n">Score</th><th class="n">Right</th><th class="n">Time</th></tr>${last.map(h=>`<tr><td>${esc(dstr(h.t))}</td><td>${esc(h.mode)}</td><td class="n">${+h.score||0}</td><td class="n">${+h.acc||0}%</td><td class="n">${fmt(+h.ms||0)}</td></tr>`).join('')}</table><p class="hint" style="margin-top:8px">Best score: ${+prog.best.score||0}</p>`:'<p class="sub">No rounds yet.</p>'}
  ${progRef?'':'<p class="err">Progress cannot be saved right now. Sign in again.</p>'}`;
@@ -834,6 +842,7 @@ function home(){
  const g=document.getElementById('gen');if(g)g.onclick=generate;
  const rk=document.getElementById('rck');if(rk)rk.onclick=recheckRound;
  const dd=document.getElementById('due');if(dd)dd.onclick=()=>start(sortLv(withDeck(allCards().filter(c=>due(c.id)))),'Due review',opt.secs);
+ chWire();
 }
 function recheckDue(){const now=Date.now();return Object.entries(prog.recheck||{}).filter(([k,v])=>v&&+v.due<=now).map(([k,v])=>{const[d,kp]=k.split('|');return{d,kp,from:v.from}})}
 function recheckRound(){
@@ -1122,6 +1131,138 @@ function addJumps(){if(!app)return;
  if(view==='progress')mk('details.pt[data-k^="pt:"]','inventory','Open in Inventory: packs, test papers, cards →');
  if(view==='inventory')mk('details[data-k^="t:"]','progress','See this topic in Progress →');}
 {const _inv=inventory,_prog=progress;inventory=function(){const r=_inv.apply(this,arguments);addJumps();return r};progress=function(){const r=_prog.apply(this,arguments);addJumps();return r}}
+
+/* ===== Challenge work: fresh real-life questions on chosen knowledge points, written and marked by Claude ===== */
+const CH_TYPES=[['mcq','MCQ · one answer'],['multi','MCQ · more than one answer'],['oeq','Open-ended (OEQ)'],['phen','Explain a real-life phenomenon (现象)'],['data','Data, table or graph'],['design','Design or improve an experiment'],['claim','True or false? Check the claims'],['calc','Real-world calculation'],['creative','Surprise me: a creative format']];
+const CH_DESC={mcq:'multiple choice, exactly one correct option of 4',multi:'multiple choice where 2 or more of 4-5 options are correct (student must pick all of them)',oeq:'open-ended question answered in sentences, PSLE OEQ style with keywords',phen:'starts from a real everyday phenomenon the student can picture (in Singapore if natural) and asks why or how it happens',data:'gives a small table of results (in the table field) to read, compare, find patterns or draw conclusions from',design:'asks the student to plan, check or improve a fair test: variable changed, kept the same, measured, how to make results reliable',claim:'gives 4-5 statements someone made about a situation; the student picks ALL that are true (use format multi)',calc:'a real-world problem needing working and a numeric answer with unit (format num)',creative:'any fresh, engaging format that still has a clear correct answer, e.g. predict-then-explain, odd one out with reason, fix the mistake in a friend\'s answer'};
+const CH_CTX={life:'real-life situations and natural phenomena he can picture',sg:'everyday Singapore life: home, HDB, hawker centre, MRT, school, parks, weather',any:'anything interesting and age-appropriate, surprise him'};
+const CH_LVL={apply:'apply: use the idea in a new but familiar set-up',psle:'PSLE standard: like the harder half of a PSLE paper',stretch:'stretch: demanding multi-step thinking, but only using knowledge inside the PSLE syllabus'};
+opt.ch=opt.ch||{subj:'Science',mode:'kp',codes:[],kps:{},types:new Set(['mcq','multi','oeq','phen']),ctx:'life',lvl:'psle',n:5};
+let chList=null,CH=null;
+const chTopics=s=>topics().filter(t=>t.subject===s&&decksFor(t.code).length).sort((a,b)=>a.code.localeCompare(b.code));
+const chKps=code=>Object.entries(topicKps(code)).filter(([k,v])=>!v.mock&&k!=='other').map(([k,v])=>({k,name:v.name}));
+function chBuilder(){const o=opt.ch,T=chTopics(o.subj),chip=(on,attrs,label)=>`<button class="chip sm" ${attrs} aria-pressed="${!!on}">${label}</button>`;
+ const sel=o.codes.filter(c=>T.some(t=>t.code===c));
+ return`<div class="kp chb" id="chb"><div class="lab" style="margin:0 0 4px">Challenge work</div>
+ <p class="hint" style="margin:0 0 8px">Fresh questions written for the knowledge points you pick, set in real-life situations and phenomena (现象), always inside the PSLE syllabus. MCQs are marked straight away; written answers are marked by Claude.</p>
+ <p class="lab">Subject</p><div class="row" id="chs">${['Science','Math','English'].map(s=>chip(o.subj===s,`data-v="${s}"`,s)).join('')}</div>
+ <p class="lab">Focus</p><div class="row" id="chm">${chip(o.mode==='kp','data-v="kp"','Selected knowledge points')}${chip(o.mode==='mix','data-v="mix"','One real problem, skills from several topics')}</div>
+ <p class="lab">Topics</p><div class="row" id="cht">${chip(false,'data-gaps="1"','Use my open gaps')}${T.map(t=>chip(sel.includes(t.code),`data-v="${esc(t.code)}"`,`${esc(t.code)} ${esc(t.name)}`)).join('')}</div>
+ ${sel.map(c=>{const t=T.find(x=>x.code===c),K=chKps(c),on=o.kps[c]||new Set(K.map(x=>x.k));o.kps[c]=on;return`<p class="lab">${esc(t.name)} · knowledge points</p><div class="row chk" data-c="${esc(c)}">${K.map(x=>chip(on.has(x.k),`data-v="${esc(x.k)}"`,esc(x.name))).join('')}</div>`}).join('')}
+ <p class="lab">Question types</p><div class="row" id="chy">${CH_TYPES.filter(([k])=>k!=='calc'||o.subj==='Math'||o.subj==='Science').map(([k,l])=>chip(o.types.has(k),`data-v="${k}"`,l)).join('')}</div>
+ <p class="lab">Setting</p><div class="row" id="chx">${[['life','Real life & 现象'],['sg','Singapore daily life'],['any','Surprise me']].map(([k,l])=>chip(o.ctx===k,`data-v="${k}"`,l)).join('')}</div>
+ <p class="lab">Difficulty</p><div class="row" id="chl">${[['apply','Apply'],['psle','PSLE standard'],['stretch','Stretch']].map(([k,l])=>chip(o.lvl===k,`data-v="${k}"`,l)).join('')}</div>
+ <p class="lab">How many questions</p><div class="row" id="chn">${[3,5,8].map(n=>chip(o.n===n,`data-v="${n}"`,n)).join('')}</div>
+ <div class="err" id="cherr"></div>
+ ${sample?`<button class="btn sky" id="chgo">Make my challenge</button>`:`<p class="hint">Challenges are written by Claude, so make them in the hub on claude.ai.</p>`}
+ ${chList&&chList.length?`<p class="lab">Recent challenges</p>${chList.slice(0,5).map(c=>`<button class="chip sm chrow" data-open="${esc(c.id)}"><span>${esc(dstr(c.t))} · ${esc(c.title)}</span><span class="tag ${c.res?'Strong':'New'}">${c.res?`${c.res.got}/${c.res.max}`:'Not done'}</span></button>`).join('')}`:''}
+ </div>`}
+function chWire(){const box=document.getElementById('chb');if(!box)return;const o=opt.ch,re=()=>{box.outerHTML=chBuilder();chWire()};
+ if(chList===null&&db&&uid){chList=[];db.collection('data/users/'+uid).get().then(s=>{chList=s.docs.map(d=>d.data()).filter(x=>x&&String(x.id||'').startsWith('chl-')).sort((a,b)=>b.t-a.t);if(document.getElementById('chb'))re()}).catch(()=>{})}
+ const one=(id,key,num)=>box.querySelectorAll('#'+id+' .chip').forEach(b=>b.onclick=()=>{o[key]=num?+b.dataset.v:b.dataset.v;if(key==='subj'){o.codes=[]}re()});
+ one('chs','subj');one('chm','mode');one('chx','ctx');one('chl','lvl');one('chn','n',1);
+ box.querySelectorAll('#cht .chip').forEach(b=>b.onclick=()=>{
+  if(b.dataset.gaps){const T=chTopics(o.subj);o.codes=[];for(const t of T){const S=kpState(t.code),g=[...new Set(S.open.filter(x=>x.kp!=='mock').map(x=>x.kp))];if(g.length){o.codes.push(t.code);o.kps[t.code]=new Set(g)}}
+   if(!o.codes.length){document.getElementById('cherr').textContent='No open gaps in '+o.subj+' right now. Pick topics instead.';return}re();return}
+  const c=b.dataset.v,i=o.codes.indexOf(c);i>=0?o.codes.splice(i,1):o.codes.push(c);re()});
+ box.querySelectorAll('.chk').forEach(r=>r.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const s=o.kps[r.dataset.c],k=b.dataset.v;s.has(k)?s.delete(k):s.add(k);b.setAttribute('aria-pressed',s.has(k))}));
+ box.querySelectorAll('#chy .chip').forEach(b=>b.onclick=()=>{const k=b.dataset.v;o.types.has(k)?o.types.delete(k):o.types.add(k);b.setAttribute('aria-pressed',o.types.has(k))});
+ box.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const c=chList.find(x=>x.id===b.dataset.open);if(c){CH={...c,ans:c.ans||{},res:c.res||null};chShow()}});
+ const go=document.getElementById('chgo');if(go)go.onclick=chMake;}
+async function chMake(){const o=opt.ch,err=document.getElementById('cherr'),btn=document.getElementById('chgo');if(busy)return;
+ const T=chTopics(o.subj),sel=o.codes.filter(c=>T.some(t=>t.code===c));
+ if(!sel.length){err.textContent='Pick at least one topic.';return}
+ if(o.mode==='mix'&&sel.length<2&&o.subj!=='English'){err.textContent='For one real problem across topics, pick 2 or more topics.';return}
+ const scope=sel.map(c=>{const t=T.find(x=>x.code===c),K=chKps(c).filter(x=>(o.kps[c]||new Set()).has(x.k));return{code:c,topic:t.name,level:t.level||'',kps:K.map(x=>({id:c+':'+x.k,name:x.name}))}}).filter(s=>s.kps.length);
+ if(!scope.length){err.textContent='Pick at least one knowledge point.';return}
+ const types=[...o.types].filter(k=>CH_DESC[k]);if(!types.length){err.textContent='Pick at least one question type.';return}
+ busy=true;err.textContent='';btn.textContent='Writing your challenge… (about 30 seconds)';btn.disabled=true;
+ const prompt=`You write ORIGINAL challenge questions for a Primary 6 student in Singapore preparing for the PSLE (current MOE primary syllabus, SEAB PSLE format, British spelling). Subject: ${o.subj}.
+Scope — use ONLY these topics and knowledge points, and nothing beyond what the PSLE syllabus covers up to Primary 6:
+${JSON.stringify(scope)}
+Focus: ${o.mode==='mix'?'ONE real-life problem shared by the whole set: put the situation in "intro", and make the questions use skills from at least two of the topics above together.':'each question targets one or two of the knowledge points above; spread the questions across all of them.'}
+Question types to use (mix them, each at least once if the count allows): ${types.map(k=>k+' = '+CH_DESC[k]).join('; ')}.
+Setting: ${CH_CTX[o.ctx]}. Prefer real phenomena and real problems the student can picture over abstract wording.
+Difficulty: ${CH_LVL[o.lvl]}.
+Write exactly ${o.n} questions. Do not copy or adapt questions from past PSLE papers, school papers or published books: invent new situations. Facts must be scientifically and mathematically correct; numbers must work out exactly.
+Reply with ONLY a JSON object:
+{"title":"short catchy title","intro":"shared situation for the set, at most 70 words, or empty string",
+"questions":[{"kind":"<one of: ${types.join(', ')}>","format":"mcq|multi|text|num","kps":["<ids from scope>"],"marks":<1-4>,
+"scene":"the situation or phenomenon for this question, at most 60 words, or empty","q":"the question itself, at most 60 words",
+"table":{"head":["..."],"rows":[["..."]]} or null,
+"options":["..."] (mcq: exactly 4; multi: 4 or 5; else []),"answer":[indexes of ALL correct options, 0-based] (mcq: exactly one; multi: two or more; else []),
+"num":{"value":<number>,"unit":"<unit or empty>","tol":<allowed difference, 0 if exact>} or null (format num only),
+"model":"a full-mark model answer written like a top PSLE answer","keywords":["key words or phrases a marker looks for"],"why":"one or two sentences explaining the idea behind the answer"}]}
+Use format text for oeq, phen, design and most data questions; mcq or multi for mcq/multi/claim; num for calc. Text answers: 2-4 marks with 2-4 keywords. MCQ: 2 marks.`;
+ try{const v=await sample.json(prompt,{modelTier:'default'});
+  const allowed=new Set(scope.flatMap(s=>s.kps.map(k=>k.id)));
+  const Q=(v&&Array.isArray(v.questions)?v.questions:[]).map(q=>{const f=['mcq','multi','text','num'].includes(q.format)?q.format:'text',opts=Array.isArray(q.options)?q.options.map(x=>String(x).slice(0,200)):[],ans=(Array.isArray(q.answer)?q.answer:[]).map(Number).filter(i=>i>=0&&i<opts.length);
+   return{kind:String(q.kind||''),format:f,kps:(Array.isArray(q.kps)?q.kps:[]).map(String).filter(k=>allowed.has(k)),marks:Math.max(1,Math.min(4,+q.marks||2)),scene:String(q.scene||'').slice(0,500),q:String(q.q||'').slice(0,500),
+    table:q.table&&Array.isArray(q.table.head)&&Array.isArray(q.table.rows)?{head:q.table.head.map(String).slice(0,6),rows:q.table.rows.slice(0,10).map(r=>(Array.isArray(r)?r:[]).map(String).slice(0,6))}:null,
+    options:opts,answer:ans,num:q.num&&isFinite(+q.num.value)?{value:+q.num.value,unit:String(q.num.unit||''),tol:Math.abs(+q.num.tol||0)}:null,model:String(q.model||'').slice(0,900),keywords:(Array.isArray(q.keywords)?q.keywords:[]).map(String).slice(0,6),why:String(q.why||'').slice(0,400)}})
+   .filter(q=>q.q&&q.kps.length&&(q.format==='text'||(q.format==='num'&&q.num)||(q.format==='mcq'&&q.options.length>=3&&q.answer.length===1)||(q.format==='multi'&&q.options.length>=3&&q.answer.length>=1)));
+  if(!Q.length)throw new Error('empty');
+  const t=Date.now();CH={id:'chl-'+t,t,subject:o.subj,title:String(v.title||'Challenge').slice(0,80),intro:String(v.intro||'').slice(0,600),settings:{mode:o.mode,ctx:o.ctx,lvl:o.lvl,types,scope:scope.map(s=>s.code)},questions:Q,ans:{},res:null};
+  busy=false;await chSave();chShow();
+ }catch(e){busy=false;btn.disabled=false;btn.textContent='Make my challenge';err.textContent=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Could not write a challenge this time. Try again.'}}
+async function chSave(){if(!CH||!db||!uid)return;const d={id:CH.id,t:CH.t,subject:CH.subject,title:CH.title,intro:CH.intro,settings:CH.settings,questions:CH.questions,ans:CH.ans,res:CH.res};
+ try{await db.collection('data/users/'+uid).doc(CH.id).set(d);chList=chList||[];chList=[d,...chList.filter(x=>x.id!==d.id)]}catch(e){}}
+const chKpName=id=>{const[c,k]=id.split(':');const v=topicKps(c)[k];return v?v.name:k};
+function chTable(t){return t?`<table class="hist chtab"><tr>${t.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${t.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`:''}
+function chShow(){view='challenge';setTabOnly('practise');const C=CH,R=C.res,done=!!R;
+ app.innerHTML=`<div class="chv"><button class="chip sm" id="chback">← Back to Practise</button>
+ <h2 style="margin-top:12px">${esc(C.title)}</h2><div class="mt">${esc(C.subject)} · ${C.questions.length} questions · ${C.questions.reduce((s,q)=>s+q.marks,0)} marks${done?` · scored <b>${R.got}/${R.max}</b>`:''}</div>
+ ${C.intro?`<div class="kp chintro">${esc(C.intro)}</div>`:''}
+ ${C.questions.map((q,i)=>{const a=C.ans[i],r=R&&R.q[i];return`<div class="kp chq" id="chq${i}"><div class="chh"><b>Q${i+1}</b><span class="mt">${q.marks} mark${q.marks>1?'s':''} · ${esc(q.kps.map(chKpName).join(', '))}</span>${r?`<span class="tag ${r.got>=q.marks?'Strong':r.got>0?'Building':'Gap'}">${r.got}/${q.marks}</span>`:''}</div>
+  ${q.scene?`<p class="chscene">${esc(q.scene)}</p>`:''}${chTable(q.table)}<p class="chqq">${esc(q.q)}</p>
+  ${q.format==='mcq'||q.format==='multi'?`${q.format==='multi'?'<div class="mt">Pick ALL the correct options.</div>':''}<div class="chopts">${q.options.map((op,j)=>{const on=Array.isArray(a)&&a.includes(j),ok=q.answer.includes(j);return`<label class="chop ${done?(ok?'ok':on?'no':''):''}"><input type="${q.format==='mcq'?'radio':'checkbox'}" name="chq${i}" value="${j}" ${on?'checked':''} ${done?'disabled':''}><span>(${j+1}) ${esc(op)}</span></label>`}).join('')}</div>`
+   :q.format==='num'?`<div class="row" style="align-items:center"><input class="inp chnum" data-i="${i}" inputmode="decimal" value="${a!=null?esc(String(a)):''}" ${done?'disabled':''} placeholder="Answer" style="max-width:160px">${q.num.unit?`<span>${esc(q.num.unit)}</span>`:''}</div><textarea class="inp chwork" data-i="${i}" rows="3" placeholder="Working (optional)" ${done?'disabled':''}>${esc(C.ans['w'+i]||'')}</textarea>`
+   :`<textarea class="inp chtext" data-i="${i}" rows="4" placeholder="Write your answer in full sentences" ${done?'disabled':''}>${esc(a||'')}</textarea>`}
+  ${r?`<div class="chres">${r.fb?`<p>${esc(r.fb)}</p>`:''}${r.missing&&r.missing.length?`<p class="mt">Missing: ${r.missing.map(esc).join(' · ')}</p>`:''}
+   <details><summary>Model answer</summary><p>${q.format==='mcq'||q.format==='multi'?'Answer: '+q.answer.map(j=>'('+(j+1)+')').join(', ')+'. ':''}${q.format==='num'?`Answer: ${esc(String(q.num.value))} ${esc(q.num.unit)}. `:''}${esc(q.model)}</p>${q.keywords.length?`<p class="mt">Keywords: ${q.keywords.map(k=>`<b>${esc(k)}</b>`).join(' · ')}</p>`:''}${q.why?`<p class="mt">${esc(q.why)}</p>`:''}</details></div>`:''}</div>`}).join('')}
+ <div class="err" id="cherr2"></div>
+ ${done?`<div class="kp"><b>Score ${R.got}/${R.max} (${R.max?Math.round(R.got/R.max*100):0}%)</b><div class="mt">${R.saved?'Added to Progress: every knowledge point here counts like a card drill.':''}</div></div>
+  <button class="btn" id="chagain">Make another challenge like this</button><button class="btn alt" id="chretry">Try this one again</button>`
+  :`<button class="btn" id="chsub">Submit for marking</button><p class="hint">Answers are kept as you type, so you can come back to this challenge later from Practise.</p>`}
+ <button class="btn alt" id="chback2">Back to Practise</button></div>`;
+ window.scrollTo(0,0);
+ const back=()=>{CH=null;setTab('practise')};document.getElementById('chback').onclick=back;document.getElementById('chback2').onclick=back;
+ if(!done){let tmr=null;const keep=()=>{clearTimeout(tmr);tmr=setTimeout(chSave,1500)};
+  app.querySelectorAll('.chopts input').forEach(x=>x.onchange=()=>{const i=+x.name.slice(3);C.ans[i]=[...app.querySelectorAll(`input[name="chq${i}"]:checked`)].map(y=>+y.value);keep()});
+  app.querySelectorAll('.chtext,.chnum').forEach(x=>x.oninput=()=>{C.ans[+x.dataset.i]=x.value;keep()});
+  app.querySelectorAll('.chwork').forEach(x=>x.oninput=()=>{C.ans['w'+x.dataset.i]=x.value;keep()});
+  document.getElementById('chsub').onclick=chMark}
+ else{document.getElementById('chretry').onclick=()=>{CH={...C,id:'chl-'+Date.now(),t:Date.now(),ans:{},res:null};chSave();chShow()};
+  document.getElementById('chagain').onclick=()=>{const s=C.settings||{};Object.assign(opt.ch,{subj:C.subject,mode:s.mode||'kp',ctx:s.ctx||'life',lvl:s.lvl||'psle',codes:(s.scope||[]).slice()});if(s.types)opt.ch.types=new Set(s.types);
+   const ks={};for(const q of C.questions)for(const id of q.kps){const[c,k]=id.split(':');(ks[c]=ks[c]||new Set()).add(k)}Object.assign(opt.ch.kps,ks);CH=null;setTab('practise');setTimeout(()=>{const b=document.getElementById('chb');if(b)b.scrollIntoView()},50)}}}
+async function chMark(){const C=CH,err=document.getElementById('cherr2'),btn=document.getElementById('chsub');if(busy)return;
+ const blank=C.questions.map((q,i)=>{const a=C.ans[i];return a==null||a===''||(Array.isArray(a)&&!a.length)}).filter(Boolean).length;
+ if(blank&&!confirm2(btn,`${blank} question${blank>1?'s are':' is'} still blank. Tap again to submit anyway.`))return;
+ busy=true;btn.disabled=true;btn.textContent='Marking…';err.textContent='';
+ const res=C.questions.map((q,i)=>{const a=C.ans[i];
+  if(q.format==='mcq'||q.format==='multi'){const s=new Set(Array.isArray(a)?a:[]),ok=s.size===q.answer.length&&q.answer.every(j=>s.has(j));return{got:ok?q.marks:0,fb:ok?'Correct.':(s.size?'Not quite.':'Not answered.'),e:ok?'':(q.format==='multi'&&q.answer.some(j=>s.has(j))?'A':'C')}}
+  if(q.format==='num'){const x=parseFloat(String(a||'').replace(/[^0-9.\-]/g,''));const ok=isFinite(x)&&Math.abs(x-q.num.value)<=Math.max(q.num.tol,1e-9);return ok?{got:q.marks,fb:'Correct.',e:''}:null}
+  return String(a||'').trim()?null:{got:0,fb:'Not answered.',e:'K'}});
+ const need=res.map((r,i)=>r?null:i).filter(i=>i!=null);
+ if(need.length){if(sample){const items=need.map(i=>{const q=C.questions[i];return{i,marks:q.marks,situation:[C.intro,q.scene].filter(Boolean).join(' '),table:q.table,question:q.q,model:q.format==='num'?`${q.num.value} ${q.num.unit}. ${q.model}`:q.model,keywords:q.keywords,student_answer:String(C.ans[i]||''),student_working:String(C.ans['w'+i]||'')}});
+   const prompt=`You are a fair, encouraging PSLE ${C.subject} marker in Singapore. Mark each answer against the model answer and keywords, as a PSLE marker would: award marks for correct ideas and required keywords even if worded differently; no marks for vague or wrong science; ignore spelling unless it changes the meaning.${C.subject==='Math'?' For calculation questions, the final answer decides full marks; give 1 method mark for correct working with a wrong final answer.':''}
+Answers (JSON): ${JSON.stringify(items)}
+Reply with ONLY JSON: {"results":[{"i":<i>,"got":<marks 0..marks>,"feedback":"at most 35 words to the student: what was good and exactly what to add or fix","missing":["keywords or ideas missing"],"e":"one letter for the main reason marks were lost: C concept misunderstood, K fact or word not known, A could not apply the idea to this set-up, R misread the question or data, M careless slip, T weak answer structure; empty if full marks"}]}`;
+   try{const v=await sample.json(prompt,{modelTier:'default'});for(const r of (v&&Array.isArray(v.results)?v.results:[])){const i=+r.i;if(!need.includes(i))continue;const q=C.questions[i];res[i]={got:Math.max(0,Math.min(q.marks,Math.round(+r.got||0))),fb:String(r.feedback||'').slice(0,300),missing:(Array.isArray(r.missing)?r.missing:[]).map(String).slice(0,5),e:'CKARMT'.includes(String(r.e||'').slice(0,1))?String(r.e).slice(0,1):''}}}
+   catch(e){busy=false;btn.disabled=false;btn.textContent='Submit for marking';err.textContent=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Could not mark this time. Your answers are kept. Try again.';return}}
+  for(const i of need)if(!res[i]){busy=false;btn.disabled=false;btn.textContent='Submit for marking';err.textContent='Could not mark every answer. Your answers are kept. Try again.';return}}
+ res.forEach((r,i)=>{if(r.got<C.questions[i].marks&&!r.e)r.e='A'});
+ const got=res.reduce((s,r)=>s+r.got,0),max=C.questions.reduce((s,q)=>s+q.marks,0);C.res={got,max,q:res,at:Date.now(),saved:false};
+ C.res.saved=await chToProgress(C);busy=false;await chSave();chShow();
+ try{prog.history.push({t:Date.now(),mode:'Challenge',score:got,acc:max?Math.round(got/max*100):0,ms:Date.now()-C.t});if(progRef)await progRef.set(prog)}catch(e){}}
+function confirm2(btn,msg){if(btn.dataset.sure)return true;btn.dataset.sure='1';btn.textContent='Submit anyway';document.getElementById('cherr2').textContent=msg;return false}
+async function chToProgress(C){if(!db||!uid)return false;const byCode={};
+ C.questions.forEach((q,i)=>{const r=C.res.q[i],n=q.kps.length;q.kps.forEach((id,j)=>{const[c,k]=id.split(':');const m=j===0?q.marks-(n-1)*Math.floor(q.marks/n):Math.floor(q.marks/n);if(m<=0)return;const share=q.marks?r.got*m/q.marks:0;
+  const row={n:'Q'+(i+1),kp:k,m,g:Math.round(share*10)/10,e:r.got<q.marks?(r.e||'A'):'',c:''};(byCode[c]=byCode[c]||[]).push(row)})});
+ let ok=false;for(const [code,rows] of Object.entries(byCode)){const p=mainPack(code);if(!p)continue;const g=rows.reduce((s,r)=>s+r.g,0),m=rows.reduce((s,r)=>s+r.m,0);
+  const a={id:'att-'+Date.now()+'-'+code.toLowerCase(),t:Date.now(),saved:Date.now(),kind:'drill',ch:C.id,pack:p.id,title:'Challenge · '+C.title,subject:p.subject,got:Math.round(g*10)/10,max:m,rows};
+  try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);MEMO[code]=null;ok=true}catch(e){}}
+ if(ok){dsQueue();try{await writeReport()}catch(e){}}return ok}
 }
 </script><footer id="hubfoot" class="wrap" style="padding-top:0"></footer>
 </body></html>
