@@ -121,6 +121,7 @@ ul.gl{margin:4px 0 8px;padding-left:18px;font-size:14px}ul.gl li{margin:0 0 6px}
 .legend dt{font-weight:800;margin-top:8px;font-size:14px}.legend dd{margin:2px 0 0;color:var(--mut);font-size:14px}
 .pt .nm{flex:1;min-width:0}.pt .nm .sbar{height:6px;margin:4px 0 0}.pk{padding:0 14px 12px}
 .today{border-color:var(--sun);background:var(--sunbg)}.btn.inl{width:auto;flex:1;min-width:10em;margin:0}
+details.cat{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:0 10px 4px;background:var(--card)}details.cat>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:8px 0}details.cat>summary::-webkit-details-marker{display:none}details.cat>summary::before{content:'▸';color:var(--mut);transition:transform .15s}details.cat[open]>summary::before{transform:rotate(90deg)}details.cat .cn{font-weight:800;font-size:16px}details.cat .cm{font-size:13px;color:var(--mut)}details.cat>summary .sbar{flex-basis:100%;height:6px;margin:2px 0 0}
 table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.hist .n{text-align:right;white-space:nowrap}
 </style>
 <main id="app" aria-live="polite"><p class="sub" style="margin-top:20px">Loading the hub…</p></main>
@@ -143,10 +144,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291054"></script>
+<script src="config.js?v=202612291058"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291054"></script>
-<script src="extras.js?v=202612291054" defer></script>
+<script src="drive-shim.js?v=202612291058"></script>
+<script src="extras.js?v=202612291058" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -240,7 +241,7 @@ function inventory(){
  ${subjChips(subj,'subj')}
  <p class="hint">Tap a topic: read its summary first, then print the practice PDF, submit his work for Claude to mark, and drill the cards. Ratings: 0 not learnt · 1 recall · 2 apply · 3 exam-ready.</p>
  ${groups.map(g=>{const list=show.filter(t=>t.subject===g);const ready=list.filter(hasWork).length;if(!list.length)return '';
-  return `<h2>${g} <span class="sub" style="font:600 15px Nunito">${ready} of ${list.length} topics ready</span></h2>`+list.map(topicRow).join('')}).join('')}
+  return `<h2>${g} <span class="sub" style="font:600 15px Nunito">${ready} of ${list.length} topics ready</span></h2>`+catGroups(g,list).map(c=>`<details class="cat" open><summary><span class="cn">${esc(c.name)}</span><span class="cm">${c.note?esc(c.note)+' · ':''}${c.items.filter(hasWork).length}/${c.items.length} ready</span></summary>${c.items.map(topicRow).join('')}</details>`).join('')}).join('')}
  <h2>Other papers</h2>
  <button class="btn" id="extsub">Submit photos of a school paper, prelim or past-year paper</button>
  ${subs.filter(x=>!x.pack).slice(0,5).map(subLine).join('')}
@@ -490,6 +491,13 @@ async function saveMark(){
 function ebars(c){const mx=Math.max(1,...Object.values(c));return Object.entries(c).map(([k,v])=>`<div class="ebar"><span><b>${k}</b> ${ERR[k]}</span><span class="b"><i style="width:${v/mx*100}%"></i></span><span class="n">${v}</span></div>`).join('')}
 
 /* ---------- progress ---------- */
+/* ---------- categories (same as the knowledge mind maps) ---------- */
+const CATS={
+ Science:[['Diversity','P3',['SC-D']],['Cycles','P3–P5',['SC-C']],['Systems','P4–P5',['SC-S']],['Energy','P4–P6',['SC-E']],['Interactions','P3–P6',['SC-I']],['Mock papers','all topics',['SC-M']]],
+ Math:[['Number & Algebra','biggest share of marks',['MA-N']],['Measurement','units, area, volume',['MA-M']],['Geometry','angles and shapes',['MA-G']],['Statistics','reading data',['MA-S']],['Problem solving','how to score',['MA-H']]],
+ English:[['Grammar · Tenses','',['EN-T1','EN-T2','EN-T3','EN-T4','EN-T5','EN-T6','EN-T7']],['Grammar · Agreement & consistency','',['EN-T8','EN-T9']],['Grammar · Sentence structures','',['EN-G1','EN-G2','EN-G3','EN-G4']],['Grammar · Small words that score','',['EN-G5','EN-G6','EN-G7','EN-G8']],['Paper 2 · Language Use & Comprehension','90 marks',['EN-P']]]};
+function catOf(t){const L=CATS[t.subject]||[];const c=String(t.code);for(let i=0;i<L.length;i++)for(const k of L[i][2]){const exact=/\d$/.test(k);if(exact?c===k:c.startsWith(k))return i}return -1}
+function catGroups(subject,list){const L=CATS[subject]||[],out=L.map(([name,note])=>({name,note,items:[]})),other={name:'Other',note:'',items:[]};list.forEach(t=>{const i=catOf(t);(i<0?other:out[i]).items.push(t)});return out.concat([other]).filter(g=>g.items.length)}
 /* ---------- mastery engine: KP status, gaps, retests and system ratings ---------- */
 const RETEST=[1,3,7,14],EW={C:3,K:3,A:2,R:2,T:1.5,M:1,'?':2},KPST={Secure:'Strong',Strong:'Unconf',Building:'Building',Gap:'Gap',New:'New'};
 const KPLB={Secure:'Secure',Strong:'Strong (unconfirmed)',Building:'Building',Gap:'Gap',New:'Not assessed'};
@@ -638,7 +646,8 @@ function progress(){
  <dt>Sure but wrong</dt><dd>He ticked "Sure" but got it wrong: ranked higher, because it is a hidden misconception.</dd>
  <dt>Reopened</dt><dd>It had been closed, but a later attempt missed it again.</dd>
  <dt>Closed</dt><dd>Two clean retests at least 7 days apart, at least one on paper. A card drill counts as clean with 3+ cards on that knowledge point, all right.</dd></dl></details>
- ${subjs.map(s=>{const A=ST.filter(o=>o.t.subject===s),on=A.filter(o=>o.x.r!=null),off=A.filter(o=>o.x.r==null);return`<h2>${s}</h2>${on.map(tRow).join('')||'<p class="hint">No topic assessed yet.</p>'}${off.length?`<details class="kp"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0">Not started yet (${off.length})</summary>${off.map(tRow).join('')}</details>`:''}`}).join('')}
+ ${subjs.map(s=>{const A=ST.filter(o=>o.t.subject===s);return`<h2>${s}</h2>`+catGroups(s,A.map(o=>o.t)).map(c=>{const G=c.items.map(t=>A.find(o=>o.t===t)),on=G.filter(o=>o.x.r!=null),off=G.filter(o=>o.x.r==null),cc={Secure:0,Strong:0,Building:0,Gap:0,New:0};G.forEach(o=>Object.values(o.s.kps).forEach(k=>cc[k.status]++));const tot=Object.values(cc).reduce((a,b)=>a+b,0),og=G.reduce((n,o)=>n+o.s.open.length,0);
+  return`<details class="cat"${on.length?' open':''}><summary><span class="cn">${esc(c.name)}</span><span class="cm">${on.length}/${G.length} assessed${og?` · <b style="color:var(--bad)">${og} open gap${og>1?'s':''}</b>`:''}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:cc[k],c:COL[k]})),tot)}</summary>${on.map(tRow).join('')}${off.length?(on.length?`<details class="kp sub2"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0">Not started yet (${off.length})</summary>${off.map(tRow).join('')}</details>`:off.map(tRow).join('')):''}</details>`}).join('')}).join('')}
  <details class="kp"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center">All attempts (${attempts.length})</summary>
  ${attempts.length?`<table class="hist"><tr><th>Date</th><th>Paper</th><th class="n">Score</th><th></th></tr>${attempts.slice().sort((a,b)=>b.t-a.t).map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${esc(a.title)}</td><td class="n">${+a.got}/${+a.max}</td><td><button class="chip sm" data-del="${esc(a.id)}">Delete</button></td></tr>`).join('')}</table><div class="err" id="dmsg"></div>`:'<p class="hint">No attempts yet.</p>'}</details>
  <button class="btn alt" id="copy">Copy report for Claude</button><div class="hint" id="cmsg"></div><div class="row" id="dsst" style="margin-top:8px;align-items:center">${dsLine()}</div>`;
