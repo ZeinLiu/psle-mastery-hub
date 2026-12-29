@@ -122,6 +122,8 @@ ul.gl{margin:4px 0 8px;padding-left:18px;font-size:14px}ul.gl li{margin:0 0 6px}
 .pt .nm{flex:1;min-width:0}.pt .nm .sbar{height:6px;margin:4px 0 0}.pk{padding:0 14px 12px}
 .today{border-color:var(--sun);background:var(--sunbg)}.btn.inl{width:auto;flex:1;min-width:10em;margin:0}
 details.cat{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:0 10px 4px;background:var(--card)}details.cat>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:8px 0}details.cat>summary::-webkit-details-marker{display:none}details.cat>summary::before{content:'▸';color:var(--mut);transition:transform .15s}details.cat[open]>summary::before{transform:rotate(90deg)}details.cat .cn{font-weight:800;font-size:16px}details.cat .cm{font-size:13px;color:var(--mut)}details.cat>summary .sbar{flex-basis:100%;height:6px;margin:2px 0 0}
+details.papers{margin:0 14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}details.papers>summary{cursor:pointer;min-height:48px;display:flex;flex-direction:column;justify-content:center;padding:6px 12px;font-weight:800}details.papers>summary .mt{font-weight:400}
+.pp{padding:10px 12px;border-top:1px solid var(--line)}.pp .ph{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pp .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.hist .n{text-align:right;white-space:nowrap}
 </style>
 <main id="app" aria-live="polite"><p class="sub" style="margin-top:20px">Loading the hub…</p></main>
@@ -144,10 +146,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291107"></script>
+<script src="config.js?v=202612291128"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291107"></script>
-<script src="extras.js?v=202612291107" defer></script>
+<script src="drive-shim.js?v=202612291128"></script>
+<script src="extras.js?v=202612291128" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -218,6 +220,8 @@ const topics=()=>catalog?.topics||[];
 const SUBJ=['Science','Math','English'];
 const decksFor=code=>decks.filter(d=>deckCode(d)===code);
 const hasWork=t=>packsFor(t.code).length||decksFor(t.code).length;
+const papersFor=code=>{const own=packsFor(code),mine=own.filter(p=>!p.round),rounds=own.filter(p=>p.round).sort((a,b)=>a.round-b.round),mock=Object.values(packs).filter(p=>p.code!==code&&p.covers.includes(code));return mine.concat(rounds,mock)};
+const paperKind=(p,code)=>p.code!==code?'Mock paper':p.round?(p.type==='retest'?'Retest round '+p.round:'Gap-fix round '+p.round):'Practice paper';
 const packsFor=code=>Object.values(packs).filter(p=>p.code===code).sort((a,b)=>(a.added||'').localeCompare(b.added||''));
 
 /* ---------- shell ---------- */
@@ -265,7 +269,7 @@ function sumBox(code){const x=sums[code];if(!x)return '';const L=(c,h,a)=>a.leng
  return `<details class="sum"><summary>Topic summary: read this first</summary><div class="sg">${L('k','Key knowledge points',x.key)}${L('t','Tricky highlights',x.tricky)}${L('f','Potential exam focus',x.focus)}</div></details>`}
 function cleanSum(d){if(!d||!d.code)return null;const A=a=>Array.isArray(a)?a.filter(v=>typeof v==='string'&&v.trim()).map(v=>v.slice(0,400)).slice(0,12):[];return{code:String(d.code),key:A(d.key),tricky:A(d.tricky),focus:A(d.focus)}}
 function topicRow(t){
- const ps=packsFor(t.code),rt=rating(t.code);
+ const ps=packsFor(t.code).filter(p=>!p.round),rt=rating(t.code),PP=papersFor(t.code);
  if(!ps.length){const ds=decksFor(t.code);if(ds.length)return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · flashcards${t.size==='cards'?'':' · practice pack not built yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}
  ${ds.map(d=>{const st=deckStats(d);return `<div class="pk"><div><b>${esc(d.title)}</b><div class="mt">${st.n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div></div>
   <div class="row" style="margin:0"><button class="btn inl alt" data-cards="${esc(d.id)}">Practise cards</button></div>
@@ -273,12 +277,15 @@ function topicRow(t){
  if(!ps.length)return `<details class="topic plan"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
  const last=attempts.filter(a=>ps.some(p=>p.id===a.pack)).sort((a,b)=>b.t-a.t)[0];
  return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}
+ <details class="papers"><summary><span>Test papers (${PP.length})</span><span class="mt">practice, gap-fix and retest rounds, mock papers</span></summary>
+ ${PP.map(p=>{const k=paperKind(p,t.code),sb=subFor(p.id),la=attempts.filter(a=>a.pack===p.id).sort((a,b)=>b.t-a.t)[0];return`<div class="pp"><div class="ph"><span class="tag ${k==='Practice paper'?'rn':k.startsWith('Retest')?'Unconf':k.startsWith('Gap')?'Building':'r2'}">${esc(k)}</span><b>${esc(p.title)}</b></div>
+  <div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}added ${esc(p.added)}${la?` · last mark ${Math.round(pct(la)*100)}% on ${esc(dstr(la.t))}`:' · not marked yet'}</div>
+  <div class="links"><a href="${url(p.practice)}">Questions PDF</a><a href="${url(p.answer)}">Answer sheet</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div>
+  <div class="row" style="margin:6px 0 0"><button class="btn inl" data-sub="${esc(p.id)}">Submit my work</button></div>${sb.slice(0,3).map(subLine).join('')}</div>`}).join('')}</details>
  ${ps.map(p=>{const d=decks.find(x=>x.id===p.deck),n=d?d.cards.length:0,st=d?deckStats(d):null;
   return `<div class="pk"><div><b>${esc(p.title)}</b><div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}${p.size==='compact'?'Compact':'Full'} pack · ${esc(p.source)} · added ${esc(p.added)}</div>
   ${st?`<div class="mt">${n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div>`:''}</div>
-  <div class="links"><a href="${url(p.practice)}">Practice PDF</a><a href="${url(p.answer)}">Answer sheet</a><a href="${url(p.folder)}">Folder</a></div>
-  <div class="row" style="margin:0"><button class="btn inl" data-sub="${esc(p.id)}">Submit my work</button>${d?`<button class="btn inl alt" data-cards="${esc(d.id)}">Practise cards</button>`:''}</div>
-  ${subFor(p.id).slice(0,3).map(subLine).join('')}
+  ${d?`<div class="row" style="margin:0"><button class="btn inl alt" data-cards="${esc(d.id)}">Practise cards</button></div>`:''}
   <div class="mt">Rating: ${esc(rt.why)}</div></div>`}).join('')}</details>`;
 }
 
@@ -979,7 +986,7 @@ function clean(d){
  if(cards.some(c=>c.k==='other'))kps.other=kps.other||'Other';
  return{id:String(d.id),title:String(d.title||d.id),subject:d.subject?String(d.subject):'',code:d.code?String(d.code):'',source:d.source?String(d.source):'',order:+d.order||99,kps,cards};
 }
-function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:p.type==='retest'?'retest':(+p.round?'gapfix':''),parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[]}}
+function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:p.type==='retest'?'retest':(+p.round?'gapfix':''),parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[],covers:Array.isArray(p.covers)?p.covers.map(String):[]}}
 let ready={decks:false,packs:false,catalog:false};
 function rerender(){if(!(ready.decks&&ready.packs&&ready.catalog))return;if(view==='load'){const h=(location.hash||'').slice(1);setTab(['inventory','practise','mark','progress'].includes(h)?h:'inventory');return}
  if(view==='inventory')inventory();else if(view==='home')home();else if(view==='progress')progress()}
