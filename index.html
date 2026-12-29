@@ -45,6 +45,7 @@ h3{font-size:18px;font-weight:700}
 .kp .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .kp .m{font-size:13px;color:var(--mut)}.kp ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.jumprow{margin:6px 0 0;padding:0 14px}.jump{background:none;border:0;padding:6px 0;min-height:36px;color:var(--sky);font:700 14px Nunito,system-ui,sans-serif;cursor:pointer;text-align:left}.jump:hover{text-decoration:underline}details.jumped>summary{outline:2px solid var(--sky);outline-offset:2px;border-radius:10px;transition:outline-color .6s}
 </style></head><body>
 <div class="wrap">
 <style>header{display:flex;gap:14px;align-items:center}.sprout{width:56px;height:56px;flex:none}</style>
@@ -149,10 +150,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291344"></script>
+<script src="config.js?v=202612291354"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291344"></script>
-<script src="extras.js?v=202612291344" defer></script>
+<script src="drive-shim.js?v=202612291354"></script>
+<script src="extras.js?v=202612291354" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -1096,6 +1097,22 @@ db.collection('packs').onSnapshot(snap=>{dsQueue(20000);packs={};snap.docs.map(d
 }
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab&&['inventory','practise','mark','progress'].includes(h)&&view!=='load')setTab(h)});
 boot();
+
+/* Jump links between a topic in Progress and the same topic in Inventory */
+function jumpTo(t,code){const tp=topics().find(x=>x.code===code);
+ if(tp){if(t==='inventory'&&subj!=='All'&&subj!==tp.subject)subj=tp.subject;if(t==='progress'&&psubj!=='All'&&psubj!==tp.subject)psubj=tp.subject}
+ setTab(t);const el=app.querySelector(`details[data-k="${t==='inventory'?'t':'pt'}:${CSS.escape(code)}"]`);if(!el)return;
+ for(let d=el;d;d=d.parentElement?.closest('details'))d.open=true;
+ setTimeout(()=>{const pin=()=>{if(el.isConnected)window.scrollTo(0,Math.max(0,scrollY+el.getBoundingClientRect().top-8))};pin();
+  /* keep it in place while pictures above it finish loading, until he scrolls himself */
+  let ro=null;const stop=()=>{ro&&ro.disconnect();ro=null;['wheel','touchstart','keydown'].forEach(ev=>removeEventListener(ev,stop))};
+  try{ro=new ResizeObserver(pin);ro.observe(app)}catch(e){}['wheel','touchstart','keydown'].forEach(ev=>addEventListener(ev,stop,{passive:true}));setTimeout(stop,2500);el.classList.add('jumped');setTimeout(()=>el.classList.remove('jumped'),1600)},60)}
+function addJumps(){if(!app)return;
+ const mk=(sel,to,label)=>app.querySelectorAll(sel).forEach(d=>{if(d.querySelector(':scope>.jumprow'))return;const code=d.dataset.k.split(':').slice(1).join(':');const r=document.createElement('div');r.className='jumprow';
+  r.innerHTML=`<button class="jump" type="button">${label}</button>`;r.firstChild.onclick=e=>{e.preventDefault();jumpTo(to,code)};const sm=d.querySelector(':scope>summary');sm?sm.after(r):d.prepend(r)});
+ if(view==='progress')mk('details.pt[data-k^="pt:"]','inventory','Open in Inventory: packs, test papers, cards →');
+ if(view==='inventory')mk('details[data-k^="t:"]','progress','See this topic in Progress →');}
+{const _inv=inventory,_prog=progress;inventory=function(){const r=_inv.apply(this,arguments);addJumps();return r};progress=function(){const r=_prog.apply(this,arguments);addJumps();return r}}
 }
 </script><footer id="hubfoot" class="wrap" style="padding-top:0"></footer>
 </body></html>
