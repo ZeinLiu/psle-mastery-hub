@@ -148,10 +148,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291304"></script>
+<script src="config.js?v=202612291309"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291304"></script>
-<script src="extras.js?v=202612291304" defer></script>
+<script src="drive-shim.js?v=202612291309"></script>
+<script src="extras.js?v=202612291309" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -261,7 +261,7 @@ function inventory(){
  app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(b.dataset.rev));
  const es=document.getElementById('extsub');if(es)es.onclick=()=>submitStart('ext');
  const am=document.getElementById('addmat');if(am)am.onclick=()=>submitStart('mat');
- app.querySelectorAll('[data-cards]').forEach(b=>b.onclick=()=>{const d=decks.find(x=>x.id===b.dataset.cards);if(d){setTabOnly('practise');start(sortLv(withDeck(d.cards)),d.title,10)}});
+ app.querySelectorAll('[data-cards]').forEach(b=>b.onclick=()=>{const d=decks.find(x=>x.id===b.dataset.cards);if(d){retUI=snapUI();setTabOnly('practise');start(sortLv(withDeck(d.cards)),d.title,10)}});
  {let bkTxt=null;const bk=document.getElementById('bk'),bm=document.getElementById('bkmsg');
  bk.onclick=async()=>{
   if(bkTxt){try{await navigator.clipboard.writeText(bkTxt);bm.textContent='Copied ('+Math.round(bkTxt.length/1024)+' KB). Paste it into the new website (Account and data > Import), or into a file as a backup.'}catch(e){bm.innerHTML='Copy is blocked here. Tap in the box, select all and copy:<textarea readonly style="width:100%;height:110px;margin-top:6px"></textarea>';bm.querySelector('textarea').value=bkTxt}return}
@@ -277,13 +277,13 @@ function sumBox(code){const x=sums[code];if(!x)return '';const L=(c,h,a)=>a.leng
 function cleanSum(d){if(!d||!d.code)return null;const A=a=>Array.isArray(a)?a.filter(v=>typeof v==='string'&&v.trim()).map(v=>v.slice(0,400)).slice(0,12):[];return{code:String(d.code),key:A(d.key),tricky:A(d.tricky),focus:A(d.focus)}}
 function topicRow(t){
  const ps=packsFor(t.code).filter(p=>!p.round),rt=rating(t.code),PP=papersFor(t.code);
- if(!ps.length){const ds=decksFor(t.code);if(ds.length)return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · flashcards${t.size==='cards'?'':' · practice pack not built yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
+ if(!ps.length){const ds=decksFor(t.code);if(ds.length)return `<details class="topic" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · flashcards${t.size==='cards'?'':' · practice pack not built yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
  ${ds.map(d=>{const st=deckStats(d);return `<div class="pk"><div><b>${esc(d.title)}</b><div class="mt">${st.n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div></div>
   <div class="row" style="margin:0"><button class="btn inl alt" data-cards="${esc(d.id)}">Practise cards</button></div>
   <div class="mt">Rating: ${esc(rt.why)}</div></div>`}).join('')}</details>`}
- if(!ps.length)return `<details class="topic plan"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
+ if(!ps.length)return `<details class="topic plan" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
  const last=attempts.filter(a=>ps.some(p=>p.id===a.pack)).sort((a,b)=>b.t-a.t)[0];
- return `<details class="topic"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
+ return `<details class="topic" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
  <details class="papers"><summary><span>Test papers (${PP.length})</span><span class="mt">practice, gap-fix and retest rounds, mock papers</span></summary>
  ${PP.map(p=>{const k=paperKind(p,t.code),sb=subFor(p.id),la=attempts.filter(a=>a.pack===p.id).sort((a,b)=>b.t-a.t)[0];return`<div class="pp"><div class="ph"><span class="tag ${k==='Practice paper'?'rn':k.startsWith('Retest')?'Unconf':k.startsWith('Gap')?'Building':'r2'}">${esc(k)}</span><b>${esc(p.title)}</b></div>
   <div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}added ${esc(p.added)}${la?` · last mark ${Math.round(pct(la)*100)}% on ${esc(dstr(la.t))}`:' · not marked yet'}</div>
@@ -302,7 +302,17 @@ const matLine=m=>{const done=m.status==='done',r=m.result||{};const t=m.code?(to
  return`<div class="kp" style="padding:10px 12px;margin:8px 0"><div class="ph" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${done?'Strong':m.status==='working'?'Building':'rn'}">${done?'Added':m.status==='working'?'Working on it':'Waiting for Claude'}</span><b>${esc(m.title||m.type)}</b></div>
  <div class="mt">${esc(dstr(m.at))} · ${esc(m.subject)}${t?' · '+esc(t):''} · ${+(m.pages||[]).length} item${(m.pages||[]).length===1?'':'s'}</div>${done?`<div class="mt">${esc(String(r.summary||'Added to the hub.'))}</div>`:''}</div>`};
 /* ---------- submissions (photos of his written work) ---------- */
-function rerender2(){if(view==='inventory')inventory();else if(view==='mark')markStart(null)}
+/* ---------- keep the reader's place when the page re-renders ---------- */
+function dkey(d){if(d.dataset.k)return d.dataset.k;let a=d.parentElement,pk='';while(a&&a!==app){const k=a.closest&&a.closest('details[data-k]');if(k){pk=k.dataset.k;break}a=a.parentElement}
+ const sm=d.querySelector(':scope>summary');return pk+'>'+(sm?sm.textContent:'').replace(/[0-9·()%/,.:]+/g,' ').replace(/\s+/g,' ').trim().slice(0,50)}
+function anchorKey(el){return el.dataset&&el.dataset.k?el.dataset.k:(el.tagName==='H2'?'h2:'+el.textContent.trim().slice(0,40):'')}
+function snapUI(){if(!app)return null;const all=[...app.querySelectorAll('details')];let ak='',at=0,best=1e9;for(const el of app.querySelectorAll('details[data-k],h2')){const r=el.getBoundingClientRect();if(r.bottom>60&&Math.abs(r.top)<best){best=Math.abs(r.top);ak=anchorKey(el);at=r.top}}
+ return{view,open:new Set(all.filter(d=>d.open).map(dkey)),seen:new Set(all.map(dkey)),y:window.scrollY,ak,at}}
+function restoreUI(st){if(!st||st.view!==view)return;app.querySelectorAll('details').forEach(d=>{const k=dkey(d);if(st.seen.has(k))d.open=st.open.has(k)});
+ let el=null;if(st.ak)for(const x of app.querySelectorAll('details[data-k],h2'))if(anchorKey(x)===st.ak){el=x;break}
+ if(el){window.scrollTo(0,0);const r=el.getBoundingClientRect();window.scrollTo(0,Math.max(0,r.top-st.at))}else window.scrollTo(0,st.y)}
+let retUI=null;
+function rerender2(){const st=snapUI();if(view==='inventory')inventory();else if(view==='mark')markStart(null);restoreUI(st)}
 const subFor=pid=>subs.filter(x=>x.pack===pid);
 const pgs=x=>{const n=x.pages.length,f=(x.kinds||[]).includes('pdf');return n+(f?(n>1?' files':' file'):(n>1?' pages':' page'))};
 const savedSub=id=>attempts.some(a=>a.sub===id);
@@ -650,7 +660,7 @@ function progress(){
  const gapItem=g=>`<li><span class="code">${esc(g.code)}</span> <b>${esc(g.name)}</b>${g.sure?' <span class="tag Gap">sure but wrong</span>':''}${g.reopened?' <span class="tag Building">reopened</span>':''}<div class="m">${g.items.map(i=>`${esc(i.n||i.kind)} · ${esc(dstr(i.t))} · lost ${i.lost}${gapNote(i)?' — '+esc(gapNote(i)):''}`).join('<br>')}</div><div class="m">${g.closed?`Closed ${esc(dstr(g.closed))}`:`Clean retests ${Math.min(g.clean||0,2)} of 2${g.lastClean?` (last: ${g.lastClean.kind==='drill'?'cards':'paper'}, ${esc(dstr(g.lastClean.t))})`:''}${(g.clean||0)>=1&&!g.cleanPaper?' · one must be on paper':''} · next retest ${g.due<=now?'<b style="color:var(--bad)">due now</b>':'due '+esc(dstr(g.due))} · step ${Math.min(g.step+1,4)} of 4`}</div></li>`;
  const tRow=o=>{const t=o.t,S=o.s,L=Object.values(S.kps),att=topicAttempts(t.code).slice().reverse(),req=preq[t.code],deckCards=decksFor(t.code).flatMap(d=>d.cards),gk=[...new Set(S.open.map(g=>g.kp))],drillN=deckCards.filter(c=>gk.includes(c.k)).length;
   const c={Secure:0,Strong:0,Building:0,Gap:0,New:0};L.forEach(k=>c[k.status]++);
-  return`<details class="topic pt"><summary><span class="code">${esc(t.code)}</span><span class="nm"><b>${esc(t.name)}</b><span class="mt">${esc(o.x.why)}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:c[k],c:COL[k]})),L.length)}</span>${rTag(o.x)}</summary>
+  return`<details class="topic pt" data-k="pt:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><span class="nm"><b>${esc(t.name)}</b><span class="mt">${esc(o.x.why)}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:c[k],c:COL[k]})),L.length)}</span>${rTag(o.x)}</summary>
   <div class="pk"><div class="lab">Knowledge points</div>${L.map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}
   ${S.open.length?`<div class="lab" style="margin-top:10px">Open gaps (${S.open.length})</div><ul class="gl">${S.open.sort((a,b)=>b.pri-a.pri).map(gapItem).join('')}</ul>`:''}
   ${(()=>{const R=retestPlan(t.code),kind=R.due.length?'retest':S.open.length?'gapfix':'';if(!kind&&!R.wait.length)return '';const lbl=kind==='retest'?'retest round':'gap-fix round';
@@ -705,7 +715,7 @@ function progress(){
 function drill(code){
  const S=kpState(code),gk=new Set(S.open.map(g=>g.kp)),cards=decksFor(code).flatMap(d=>d.cards).filter(c=>gk.has(c.k));
  const srt=L=>L.slice().sort((a,b)=>(weak(b.id)-weak(a.id))||(cs(a.id).s-cs(b.id).s));const per=[...gk].map(k=>srt(cards.filter(c=>c.k===k)));let pick=[];for(let r=0;r<5&&pick.length<15;r++)for(const L of per)if(L[r]&&pick.length<15&&(r<4||pick.length<12))pick.push(L[r]);
- if(!pick.length)return;setTabOnly('practise');start(sortLv(withDeck(pick)),'Gap drill · '+code,opt.secs||10,{code});
+  if(!pick.length)return;retUI=snapUI();setTabOnly('practise');start(sortLv(withDeck(pick)),'Gap drill · '+code,opt.secs||10,{code});
 }
 async function requestRound(code,kind){
  const msg=document.getElementById('rq-'+code);const S=kpState(code),p=mainPack(code),t=topics().find(x=>x.code===code);
@@ -902,8 +912,10 @@ async function end(){
  ${G.miss.length?`<h2>Review (${G.miss.length})</h2>`+G.miss.map(c=>`<div class="miss">${esc(c.q)}<br><b style="color:var(--leaf)">${esc(c.o[0])}</b> <span style="color:var(--mut)">— ${esc(c.e)}</span></div>`).join('')+'<button class="btn" id="retry">Retry my mistakes</button>':(n?'<p class="sub">No mistakes. Brilliant!</p>':'')}
  <button class="btn alt" id="rep">See progress</button><button class="btn alt" id="back">Back to decks</button>`;
  const miss=G.miss.slice();const r=document.getElementById('retry');if(r)r.onclick=()=>start(sortLv(miss),'Retry mistakes',G.secs);
- document.getElementById('back').onclick=()=>setTab('practise');document.getElementById('rep').onclick=()=>setTab('progress');
- if(n){beep(660,.15);setTimeout(()=>beep(990,.2),160);if(G.drill)await saveDrill(entry);const ok=await save(entry);if(view==='progress')progress();const s=document.getElementById('saved');if(s)s.textContent=ok?'Progress saved.':'Progress could not be saved this time.'}
+ const goBack=t=>{const st=retUI;retUI=null;setTab(t);if(st&&st.view===t)restoreUI(st)};
+ const bk=document.getElementById('back');if(retUI&&['progress','inventory'].includes(retUI.view)){bk.textContent='Back to '+(retUI.view==='progress'?'Progress':'Inventory');bk.onclick=()=>goBack(retUI.view)}else bk.onclick=()=>{retUI=null;setTab('practise')};
+ document.getElementById('rep').onclick=()=>goBack('progress');
+ if(n){beep(660,.15);setTimeout(()=>beep(990,.2),160);if(G.drill)await saveDrill(entry);const ok=await save(entry);if(view==='progress'){const st=snapUI();progress();restoreUI(st)}const s=document.getElementById('saved');if(s)s.textContent=ok?'Progress saved.':'Progress could not be saved this time.'}
 }
 document.addEventListener('keydown',e=>{if(view==='game'&&G&&G.pick){const m={s:'sure',n:'unsure',g:'guess'}[String(e.key).toLowerCase()];if(m){const b=document.querySelector('[data-cf="'+m+'"]');if(b)b.click()}return}if(view!=='game'||!G||G.locked)return;if(e.key==='e'||e.key==='E'){extend();return}const n=+e.key;if(n>=1&&n<=4){const b=app.querySelectorAll('.opt')[n-1];if(b)b.click()}});
 
@@ -1024,7 +1036,7 @@ function clean(d){
 function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:p.type==='retest'?'retest':(+p.round?'gapfix':''),parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[],covers:Array.isArray(p.covers)?p.covers.map(String):[]}}
 let ready={decks:false,packs:false,catalog:false};
 function rerender(){if(!(ready.decks&&ready.packs&&ready.catalog))return;if(view==='load'){const h=(location.hash||'').slice(1);setTab(['inventory','practise','mark','progress'].includes(h)?h:'progress');return}
- if(view==='inventory')inventory();else if(view==='home')home();else if(view==='progress')progress()}
+ const st=snapUI();if(view==='inventory')inventory();else if(view==='home')home();else if(view==='progress')progress();restoreUI(st)}
 async function boot(){
  const to=setTimeout(()=>{if(view==='load')app.innerHTML='<p class="err" style="margin-top:20px">Still loading from Google Drive… If this stays, check the connection and reload.</p>'},10000);
  db=await claude.use('db');
@@ -1041,8 +1053,8 @@ async function boot(){
  db.collection('submissions').onSnapshot(snap=>{subs=snap.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.pages)).map(x=>({id:String(x.id),pack:x.pack?String(x.pack):null,title:String(x.title||''),subject:String(x.subject||''),code:String(x.code||''),at:+x.at||0,pages:x.pages.map(String),kinds:Array.isArray(x.kinds)?x.kinds.map(String):[]})).sort((a,b)=>b.at-a.at);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
  db.collection('reviews').onSnapshot(snap=>{dsQueue(20000);reviews={};snap.docs.map(d=>d.data()).filter(x=>x&&x.sub).forEach(x=>reviews[String(x.sub)]=x);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
  db.collection('decks').onSnapshot(snap=>{dsQueue(20000);clearTimeout(to);rawDecks=snap.docs.map(d=>d.data()).filter(Boolean).map(clean).sort((a,b)=>a.order-b.order);buildDecks();if(!opt.decks.size)decks.forEach(d=>opt.decks.add(d.id));ready.decks=true;rerender()},e=>{clearTimeout(to);app.innerHTML='<p class="err" style="margin-top:20px">The hub could not be loaded.</p>'});
- db.collection('requests').onSnapshot(snap=>{dsQueue(20000);preq={};snap.docs.map(d=>d.data()).filter(x=>x&&x.code).sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(x=>preq[String(x.code)]={code:String(x.code),at:+x.at||0,status:String(x.status||'open'),type:x.type==='retest'?'retest':'gapfix',pack:x.pack_built?String(x.pack_built):null});if(view==='progress')progress()},e=>{});
- db.collection('materials').onSnapshot(snap=>{dsQueue(20000);mats=snap.docs.map(d=>d.data()).filter(x=>x&&x.id).map(x=>({id:String(x.id),subject:String(x.subject||''),code:String(x.code||''),type:String(x.type||''),title:String(x.title||''),pages:Array.isArray(x.pages)?x.pages:[],at:+x.at||0,status:String(x.status||'new'),result:x.result&&typeof x.result==='object'?x.result:null})).sort((a,b)=>b.at-a.at);if(view==='inventory')inventory()},e=>{});
+ db.collection('requests').onSnapshot(snap=>{dsQueue(20000);preq={};snap.docs.map(d=>d.data()).filter(x=>x&&x.code).sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(x=>preq[String(x.code)]={code:String(x.code),at:+x.at||0,status:String(x.status||'open'),type:x.type==='retest'?'retest':'gapfix',pack:x.pack_built?String(x.pack_built):null});if(view==='progress'){const st=snapUI();progress();restoreUI(st)}},e=>{});
+ db.collection('materials').onSnapshot(snap=>{dsQueue(20000);mats=snap.docs.map(d=>d.data()).filter(x=>x&&x.id).map(x=>({id:String(x.id),subject:String(x.subject||''),code:String(x.code||''),type:String(x.type||''),title:String(x.title||''),pages:Array.isArray(x.pages)?x.pages:[],at:+x.at||0,status:String(x.status||'new'),result:x.result&&typeof x.result==='object'?x.result:null})).sort((a,b)=>b.at-a.at);if(view==='inventory'){const st=snapUI();inventory();restoreUI(st)}},e=>{});
  db.collection('summaries').onSnapshot(snap=>{dsQueue(20000);sums={};snap.docs.map(d=>cleanSum(d.data())).filter(Boolean).forEach(x=>sums[x.code]=x);rerender()},e=>{});
 db.collection('packs').onSnapshot(snap=>{dsQueue(20000);packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
  db.collection('catalog').onSnapshot(snap=>{dsQueue(20000);const d=(snap.docs.map(x=>x.data()).find(x=>x&&Array.isArray(x.topics)))||null;catalog=d&&Array.isArray(d.topics)?{...d,topics:d.topics.filter(t=>t&&t.code).map(t=>({code:String(t.code),subject:String(t.subject||''),name:String(t.name||''),level:String(t.level||''),size:String(t.size||''),batch:+t.batch||0}))}:{topics:[]};ready.catalog=true;rerender()},e=>{catalog={topics:[]};ready.catalog=true;rerender()});
