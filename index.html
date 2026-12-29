@@ -148,10 +148,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291228"></script>
+<script src="config.js?v=202612291256"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291228"></script>
-<script src="extras.js?v=202612291228" defer></script>
+<script src="drive-shim.js?v=202612291256"></script>
+<script src="extras.js?v=202612291256" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -569,7 +569,7 @@ function kpState(code){
    else if(x.max>0&&(x.kind!=='drill'||x.max>=3)){clean.push(x);
     if(Object.keys(open).length&&clean.length>=2&&clean[clean.length-1].t-clean[0].t>=7*DAY&&clean.some(c=>c.kind!=='drill')){for(const key of Object.keys(open)){open[key].closed=x.t;closed.push(open[key]);delete open[key]}clean=[]}}
   }
-  const og=Object.values(open);
+  const og=Object.values(open);og.forEach(g=>{g.clean=clean.length;g.cleanPaper=clean.some(c=>c.kind!=='drill');g.lastClean=clean.length?clean[clean.length-1]:null});
   og.forEach(g=>{const after=e.filter(x=>x.t>g.opened).length;g.step=after;g.due=after<RETEST.length?g.opened+RETEST[after]*DAY:(e[e.length-1].t+7*DAY);g.lost=g.items.reduce((s,i)=>s+i.lost,0);g.pri=g.lost*(EW[g.e]||2)*(g.sure?1.5:1)});
   const hi=e.filter(x=>x.max&&x.got/x.max>=0.85&&(x.kind!=='drill'||x.max>=3)),last=e[e.length-1],ck=cardKp(code,k);
   let status;
@@ -647,14 +647,14 @@ function progress(){
  const typeRows=Object.keys(ERR).map(k=>{const o=allOpen.filter(g=>g.e===k),c=allClosed.filter(g=>g.e===k);return{k,o,c}});
  const unk=allOpen.filter(g=>!ERR[g.e]);
  const mx=Math.max(1,...typeRows.map(r=>r.o.length+r.c.length));
- const gapItem=g=>`<li><span class="code">${esc(g.code)}</span> <b>${esc(g.name)}</b>${g.sure?' <span class="tag Gap">sure but wrong</span>':''}${g.reopened?' <span class="tag Building">reopened</span>':''}<div class="m">${g.items.map(i=>`${esc(i.n||i.kind)} · ${esc(dstr(i.t))} · lost ${i.lost}${gapNote(i)?' — '+esc(gapNote(i)):''}`).join('<br>')}</div><div class="m">${g.closed?`Closed ${esc(dstr(g.closed))}`:`Retest ${g.due<=now?'<b style="color:var(--bad)">due now</b>':'due '+esc(dstr(g.due))} · step ${Math.min(g.step+1,4)} of 4`}</div></li>`;
+ const gapItem=g=>`<li><span class="code">${esc(g.code)}</span> <b>${esc(g.name)}</b>${g.sure?' <span class="tag Gap">sure but wrong</span>':''}${g.reopened?' <span class="tag Building">reopened</span>':''}<div class="m">${g.items.map(i=>`${esc(i.n||i.kind)} · ${esc(dstr(i.t))} · lost ${i.lost}${gapNote(i)?' — '+esc(gapNote(i)):''}`).join('<br>')}</div><div class="m">${g.closed?`Closed ${esc(dstr(g.closed))}`:`Clean retests ${Math.min(g.clean||0,2)} of 2${g.lastClean?` (last: ${g.lastClean.kind==='drill'?'cards':'paper'}, ${esc(dstr(g.lastClean.t))})`:''}${(g.clean||0)>=1&&!g.cleanPaper?' · one must be on paper':''} · next retest ${g.due<=now?'<b style="color:var(--bad)">due now</b>':'due '+esc(dstr(g.due))} · step ${Math.min(g.step+1,4)} of 4`}</div></li>`;
  const tRow=o=>{const t=o.t,S=o.s,L=Object.values(S.kps),att=topicAttempts(t.code).slice().reverse(),req=preq[t.code],deckCards=decksFor(t.code).flatMap(d=>d.cards),gk=[...new Set(S.open.map(g=>g.kp))],drillN=deckCards.filter(c=>gk.includes(c.k)).length;
   const c={Secure:0,Strong:0,Building:0,Gap:0,New:0};L.forEach(k=>c[k.status]++);
   return`<details class="topic pt"><summary><span class="code">${esc(t.code)}</span><span class="nm"><b>${esc(t.name)}</b><span class="mt">${esc(o.x.why)}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:c[k],c:COL[k]})),L.length)}</span>${rTag(o.x)}</summary>
   <div class="pk"><div class="lab">Knowledge points</div>${L.map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}
   ${S.open.length?`<div class="lab" style="margin-top:10px">Open gaps (${S.open.length})</div><ul class="gl">${S.open.sort((a,b)=>b.pri-a.pri).map(gapItem).join('')}</ul>`:''}
   ${(()=>{const R=retestPlan(t.code),kind=R.due.length?'retest':S.open.length?'gapfix':'';if(!kind&&!R.wait.length)return '';const lbl=kind==='retest'?'retest round':'gap-fix round';
-   return`<div class="row" style="margin:8px 0 0">${drillN?`<button class="btn inl" data-drill="${esc(t.code)}">Drill gap cards (${Math.min(drillN,12)})</button>`:''}${req&&req.status==='open'?`<span class="tag Building">${req.type==='retest'?'Retest':'Gap-fix'} round requested ${esc(dstr(req.at))}</span>`:kind?`<button class="btn inl alt" data-req="${esc(t.code)}" data-kind="${kind}">Request ${lbl}</button>`:''}</div>
+   return`<div class="row" style="margin:8px 0 0">${drillN?`<button class="btn inl" data-drill="${esc(t.code)}">Drill gap cards (${Math.min(drillN,15)})</button>`:''}${req&&req.status==='open'?`<span class="tag Building">${req.type==='retest'?'Retest':'Gap-fix'} round requested ${esc(dstr(req.at))}</span>`:kind?`<button class="btn inl alt" data-req="${esc(t.code)}" data-kind="${kind}">Request ${lbl}</button>`:''}</div>
    <div class="hint">${kind==='retest'?`Retest round: fresh questions on ${R.due.length} Strong KP${R.due.length>1?'s':''} to confirm${S.open.length?` and ${S.open.length} open gap${S.open.length>1?'s':''} to fix`:''}.`:kind==='gapfix'?'Gap-fix round: fresh questions on the open gaps only.':''}${R.wait.length?` ${R.wait.length} Strong KP${R.wait.length>1?'s':''} can be retested from ${esc(dstr(R.from))}.`:''}</div><div class="hint" id="rq-${esc(t.code)}"></div>`})()}
   ${req&&req.status==='built'&&packs[req.pack]?`<div class="m">Round ready: <b>${esc(packs[req.pack].title)}</b> (in the Inventory tab)</div>`:''}
   <div class="lab" style="margin-top:10px">Attempts (${att.length})</div>${att.length?`<table class="hist"><tr><th>Date</th><th>Type</th><th class="n">Score</th><th class="n">%</th></tr>${att.map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${attKind(a)==='round'?(packs[a.pack]&&packs[a.pack].type==='retest'?'Retest round':'Gap-fix round'):{paper:'Paper',drill:'Card drill'}[attKind(a)]}</td><td class="n">${+a.got}/${+a.max}</td><td class="n">${Math.round(pct(a)*100)}</td></tr>`).join('')}</table>`:'<p class="hint">No attempts yet.</p>'}</div></details>`};
@@ -704,7 +704,7 @@ function progress(){
 }
 function drill(code){
  const S=kpState(code),gk=new Set(S.open.map(g=>g.kp)),cards=decksFor(code).flatMap(d=>d.cards).filter(c=>gk.has(c.k));
- const pick=cards.slice().sort((a,b)=>(weak(b.id)-weak(a.id))||(cs(a.id).s-cs(b.id).s)).slice(0,12);
+ const srt=L=>L.slice().sort((a,b)=>(weak(b.id)-weak(a.id))||(cs(a.id).s-cs(b.id).s));const per=[...gk].map(k=>srt(cards.filter(c=>c.k===k)));let pick=[];for(let r=0;r<5&&pick.length<15;r++)for(const L of per)if(L[r]&&pick.length<15&&(r<4||pick.length<12))pick.push(L[r]);
  if(!pick.length)return;setTabOnly('practise');start(sortLv(withDeck(pick)),'Gap drill · '+code,opt.secs||10,{code});
 }
 async function requestRound(code,kind){
@@ -721,7 +721,9 @@ async function saveDrill(entry){
  const S0=kpState(code),ge=kp=>(S0.open.find(g=>g.kp===kp)||{}).e||'K';const rows=Object.values(byKp).map(x=>({n:'cards',kp:x.kp,m:x.m,g:x.g,e:x.g<x.m?ge(x.kp):'',c:''}));if(!rows.length)return;
  const got=rows.reduce((s,r)=>s+r.g,0),max=rows.reduce((s,r)=>s+r.m,0);
  const a={id:'att-'+Date.now(),t:Date.now(),saved:Date.now(),kind:'drill',pack:p.id,title:'Card drill · '+(topics().find(x=>x.code===code)?.name||code),subject:p.subject,got,max,rows};
- try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue()}catch(e){}
+ try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue()}catch(e){return}
+ const cl=rows.filter(r=>r.m>=3&&r.g===r.m).length,sh=rows.filter(r=>r.g===r.m&&r.m<3).length,ms=rows.filter(r=>r.g<r.m).length;
+ const el=document.getElementById('saved');if(el)el.insertAdjacentHTML('beforebegin',`<div class="kp" style="margin-top:10px"><b>Gap drill saved to Progress</b><p class="note">${cl?`${cl} knowledge point${cl>1?'s':''} got a clean retest (3+ cards, all right). `:''}${sh?`${sh} had fewer than 3 cards, so they don't count as a retest yet. `:''}${ms?`${ms} had a miss, so ${ms>1?'those gaps restart':'that gap restarts'} its retest count. `:''}A gap closes after 2 clean retests at least 7 days apart, one of them on paper.</p></div>`);
 }
 
 function reportText(){
@@ -901,7 +903,7 @@ async function end(){
  <button class="btn alt" id="rep">See progress</button><button class="btn alt" id="back">Back to decks</button>`;
  const miss=G.miss.slice();const r=document.getElementById('retry');if(r)r.onclick=()=>start(sortLv(miss),'Retry mistakes',G.secs);
  document.getElementById('back').onclick=()=>setTab('practise');document.getElementById('rep').onclick=()=>setTab('progress');
- if(n){beep(660,.15);setTimeout(()=>beep(990,.2),160);if(G.drill)await saveDrill(entry);const ok=await save(entry);const s=document.getElementById('saved');if(s)s.textContent=ok?'Progress saved.':'Progress could not be saved this time.'}
+ if(n){beep(660,.15);setTimeout(()=>beep(990,.2),160);if(G.drill)await saveDrill(entry);const ok=await save(entry);if(view==='progress')progress();const s=document.getElementById('saved');if(s)s.textContent=ok?'Progress saved.':'Progress could not be saved this time.'}
 }
 document.addEventListener('keydown',e=>{if(view==='game'&&G&&G.pick){const m={s:'sure',n:'unsure',g:'guess'}[String(e.key).toLowerCase()];if(m){const b=document.querySelector('[data-cf="'+m+'"]');if(b)b.click()}return}if(view!=='game'||!G||G.locked)return;if(e.key==='e'||e.key==='E'){extend();return}const n=+e.key;if(n>=1&&n<=4){const b=app.querySelectorAll('.opt')[n-1];if(b)b.click()}});
 
