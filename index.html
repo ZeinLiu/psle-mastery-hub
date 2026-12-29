@@ -148,10 +148,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291256"></script>
+<script src="config.js?v=202612291304"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291256"></script>
-<script src="extras.js?v=202612291256" defer></script>
+<script src="drive-shim.js?v=202612291304"></script>
+<script src="extras.js?v=202612291304" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -573,7 +573,7 @@ function kpState(code){
   og.forEach(g=>{const after=e.filter(x=>x.t>g.opened).length;g.step=after;g.due=after<RETEST.length?g.opened+RETEST[after]*DAY:(e[e.length-1].t+7*DAY);g.lost=g.items.reduce((s,i)=>s+i.lost,0);g.pri=g.lost*(EW[g.e]||2)*(g.sure?1.5:1)});
   const hi=e.filter(x=>x.max&&x.got/x.max>=0.85&&(x.kind!=='drill'||x.max>=3)),last=e[e.length-1],ck=cardKp(code,k);
   let status;
-  if(og.length)status='Gap';
+  if(og.length)status=og.every(g=>(g.clean||0)>=1)?'Strong':'Gap'; /* fixed on the spot (clean drill or round) = Strong until the gap is confirmed closed */
   else if(e.length){const lp=last.got/last.max>=0.85;status=(lp&&hi.length>=2&&hi[hi.length-1].t-hi[0].t>=7*DAY)?'Secure':(lp&&hi.some(x=>x.kind!=='drill'))?'Strong':'Building'}
   else if(ck.tried>=3)status=ck.acc>=0.6?'Building':'Gap';
   else status='New';
@@ -589,7 +589,7 @@ function rating(code){
  const S=kpState(code),L=Object.values(S.kps);if(!L.length)return{r:null,why:'No knowledge points yet'};
  if(L.every(x=>x.status==='New'))return{r:null,why:'No marks or card practice yet'};
  const W=L.reduce((s,x)=>s+x.w,0)||1,ok=L.filter(x=>x.status==='Secure'||x.status==='Strong'||x.status==='Building').reduce((s,x)=>s+x.w,0)/W;
- const sec=L.filter(x=>x.status==='Secure').length,ck=S.open.filter(g=>g.e==='C'||g.e==='K').length,og=S.open.length,na=L.filter(x=>x.status==='New').length;
+ const sec=L.filter(x=>x.status==='Secure').length,ck=S.open.filter(g=>(g.e==='C'||g.e==='K')&&!(g.clean>=1)).length,og=S.open.length,na=L.filter(x=>x.status==='New').length;
  if(sec===L.length)return{r:3,why:'Every knowledge point secure'};
  const tail=`${sec}/${L.length} KPs secure`+(og?` · ${og} open gap${og>1?'s':''}`:'')+(na?` · ${na} not assessed`:'');
  if(ok>=0.8&&!ck)return{r:2,why:tail};
@@ -671,9 +671,9 @@ function progress(){
  <details class="kp legend"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0">What the statuses mean</summary>
  <div class="lab" style="margin-top:6px">Knowledge points</div><dl style="margin:0">
  <dt><span class="tag New">Not assessed</span></dt><dd>No marked paper and fewer than 3 cards tried yet.</dd>
- <dt><span class="tag Gap">Gap</span></dt><dd>Marks lost on it and not fixed yet, or cards answered under 60% right.</dd>
+ <dt><span class="tag Gap">Gap</span></dt><dd>Marks lost on it and not fixed yet (no clean result since the mistake), or cards answered under 60% right.</dd>
  <dt><span class="tag Building">Building</span></dt><dd>Has evidence and no open gap, but the latest result is under 85% (or it is only from cards).</dd>
- <dt><span class="tag Unconf">Strong (unconfirmed)</span></dt><dd>85% or more on a paper or gap-fix round, but only once so far. Needs one more 85%+ result at least 7 days later.</dd>
+ <dt><span class="tag Unconf">Strong (unconfirmed)</span></dt><dd>Either 85% or more on a paper or round, but only once so far; or a gap fixed on the spot by a clean card drill (3+ cards, all right) or a clean gap-fix round. Needs a clean result again at least 7 days later, with one of the results on paper, to become Secure and close the gap.</dd>
  <dt><span class="tag Strong">Secure</span></dt><dd>Latest result 85%+ and two 85%+ results at least 7 days apart: it has stuck.</dd></dl>
  <div class="lab" style="margin-top:12px">Topic rating</div><dl style="margin:0">
  <dt><span class="tag rn">Not rated</span></dt><dd>No evidence on any of its knowledge points yet.</dd>
@@ -686,7 +686,7 @@ function progress(){
  <dt>Due now</dt><dd>Its next retest date has arrived: drill the cards or do the gap-fix round.</dd>
  <dt>Sure but wrong</dt><dd>He ticked "Sure" but got it wrong: ranked higher, because it is a hidden misconception.</dd>
  <dt>Reopened</dt><dd>It had been closed, but a later attempt missed it again.</dd>
- <dt>Closed</dt><dd>Two clean retests at least 7 days apart, at least one on paper. A card drill counts as clean with 3+ cards on that knowledge point, all right.</dd></dl>
+ <dt>Fixed, then closed</dt><dd>Drills and gap-fix rounds can be done any time: the first clean one turns the knowledge point Strong (unconfirmed) straight away. The gap closes for good after two clean retests at least 7 days apart, at least one on paper (a retest round is the usual final check). A card drill counts as clean with 3+ cards on that knowledge point, all right.</dd></dl>
  <div class="lab" style="margin-top:12px">Practice rounds</div><dl style="margin:0">
  <dt>Gap-fix round</dt><dd>A short fresh paper on the open gaps only. Requested from the topic; built overnight.</dd>
  <dt>Retest round</dt><dd>Offered 7 days after a Strong (unconfirmed) result: fresh questions on those knowledge points plus any open gaps. 85%+ again turns them Secure and counts as a clean retest for the gaps.</dd></dl></details>
@@ -723,7 +723,7 @@ async function saveDrill(entry){
  const a={id:'att-'+Date.now(),t:Date.now(),saved:Date.now(),kind:'drill',pack:p.id,title:'Card drill · '+(topics().find(x=>x.code===code)?.name||code),subject:p.subject,got,max,rows};
  try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue()}catch(e){return}
  const cl=rows.filter(r=>r.m>=3&&r.g===r.m).length,sh=rows.filter(r=>r.g===r.m&&r.m<3).length,ms=rows.filter(r=>r.g<r.m).length;
- const el=document.getElementById('saved');if(el)el.insertAdjacentHTML('beforebegin',`<div class="kp" style="margin-top:10px"><b>Gap drill saved to Progress</b><p class="note">${cl?`${cl} knowledge point${cl>1?'s':''} got a clean retest (3+ cards, all right). `:''}${sh?`${sh} had fewer than 3 cards, so they don't count as a retest yet. `:''}${ms?`${ms} had a miss, so ${ms>1?'those gaps restart':'that gap restarts'} its retest count. `:''}A gap closes after 2 clean retests at least 7 days apart, one of them on paper.</p></div>`);
+ const el=document.getElementById('saved');if(el)el.insertAdjacentHTML('beforebegin',`<div class="kp" style="margin-top:10px"><b>Gap drill saved to Progress</b><p class="note">${cl?`${cl} knowledge point${cl>1?'s':''} got a clean retest (3+ cards, all right) and ${cl>1?'are':'is'} now Strong (unconfirmed). `:''}${sh?`${sh} had fewer than 3 cards, so they don't count as a retest yet. `:''}${ms?`${ms} had a miss, so ${ms>1?'those gaps restart':'that gap restarts'} its retest count. `:''}The gap closes for good after another clean result at least 7 days later, one of them on paper.</p></div>`);
 }
 
 function reportText(){
