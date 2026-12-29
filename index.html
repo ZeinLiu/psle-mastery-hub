@@ -46,6 +46,7 @@ h3{font-size:18px;font-weight:700}
 .kp .m{font-size:13px;color:var(--mut)}.kp ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
 .jumprow{margin:6px 0 0;padding:0 14px}.jump{background:none;border:0;padding:6px 0;min-height:36px;color:var(--sky);font:700 14px Nunito,system-ui,sans-serif;cursor:pointer;text-align:left}.jump:hover{text-decoration:underline}details.jumped>summary{outline:2px solid var(--sky);outline-offset:2px;border-radius:10px;transition:outline-color .6s}
+.psum .pnum{margin:2px 0 4px;font-size:14px}.psum .kpl .tag{white-space:nowrap}
 </style></head><body>
 <div class="wrap">
 <style>header{display:flex;gap:14px;align-items:center}.sprout{width:56px;height:56px;flex:none}</style>
@@ -150,10 +151,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291354"></script>
+<script src="config.js?v=202612291358"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291354"></script>
-<script src="extras.js?v=202612291354" defer></script>
+<script src="drive-shim.js?v=202612291358"></script>
+<script src="extras.js?v=202612291358" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -226,6 +227,14 @@ const decksFor=code=>decks.filter(d=>deckCode(d)===code);
 const hasWork=t=>packsFor(t.code).length||decksFor(t.code).length;
 const MOCK_IN_TOPICS=false; /* mock papers live only in their own Mock papers group */
 const papersFor=code=>{const own=packsFor(code),mine=own.filter(p=>!p.round),rounds=own.filter(p=>p.round).sort((a,b)=>a.round-b.round),mock=Object.values(packs).filter(p=>MOCK_IN_TOPICS&&p.code!==code&&p.type!=='report'&&p.covers.includes(code));return mine.concat(rounds,mock)};
+/* Papers overview for a topic in Progress: what's in place and what's been marked */
+function paperSum(code){const PP=papersFor(code);if(!PP.length)return`<div class="psum"><div class="lab">Papers</div><div class="mt">No test paper yet for this topic.</div></div>`;
+ const rows=PP.map(p=>{const at=attempts.filter(a=>a.pack===p.id&&a.kind!=='drill').sort((a,b)=>b.t-a.t),sb=subFor(p.id),wait=sb.filter(x=>!reviews[x.id]);
+  const st=at.length?'marked':wait.length?'waiting':'todo';return{p,k:paperKind(p,code),st,la:at[0],n:at.length}});
+ const c=st=>rows.filter(r=>r.st===st).length,m=c('marked'),w=c('waiting'),td=c('todo');
+ const tag=r=>r.st==='marked'?`<span class="tag Strong">Marked${r.n>1?' ×'+r.n:''} · ${Math.round(pct(r.la)*100)}%</span>`:r.st==='waiting'?`<span class="tag Building">Submitted, waiting</span>`:`<span class="tag New">Not done yet</span>`;
+ return`<div class="psum"><div class="lab">Papers</div><div class="pnum"><b>${PP.length}</b> in place · <b>${m}</b> marked${w?` · <b>${w}</b> waiting for marking`:''}${td?` · <b>${td}</b> not done yet`:''}</div>
+  ${rows.map(r=>`<div class="kpl">${tag(r)}<span>${esc(r.k)}<span class="mt">${esc(r.p.title)}${r.la?` · last marked ${esc(dstr(r.la.t))}`:''}</span></span></div>`).join('')}</div>`}
 const paperKind=(p,code)=>p.code!==code?'Mock paper':p.round?(p.type==='retest'?'Retest round '+p.round:'Gap-fix round '+p.round):'Practice paper';
 const reportsFor=code=>Object.values(packs).filter(p=>p.type==='report'&&(p.code===code||p.covers.includes(code))).sort((a,b)=>(b.added||'').localeCompare(a.added||''));
 const packsFor=code=>Object.values(packs).filter(p=>p.code===code&&p.type!=='report').sort((a,b)=>(a.added||'').localeCompare(b.added||''));
@@ -687,7 +696,7 @@ function progress(){
  const tRow=o=>{const t=o.t,S=o.s,L=Object.values(S.kps),att=topicAttempts(t.code).slice().reverse(),req=preq[t.code],deckCards=decksFor(t.code).flatMap(d=>d.cards),gk=drillKps(S),drillN=deckCards.filter(c=>gk.includes(c.k)).length;
   const c={Secure:0,Strong:0,Building:0,Gap:0,New:0};L.forEach(k=>{if(!k.mock)c[k.status]++});
   return`<details class="topic pt" data-k="pt:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><span class="nm"><b>${esc(t.name)}</b><span class="mt">${esc(o.x.why)}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:c[k],c:COL[k]})),L.length)}</span>${rTag(o.x)}</summary>
-  <div class="pk"><div class="lab">Knowledge points</div>${L.filter(k=>!k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}${L.some(k=>k.mock)?`<div class="lab" style="margin-top:10px">Mock papers <span class="mt">this topic\'s questions in mixed mock papers</span></div>${L.filter(k=>k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}`:''}
+  <div class="pk">${paperSum(t.code)}<div class="lab" style="margin-top:10px">Knowledge points</div>${L.filter(k=>!k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}${L.some(k=>k.mock)?`<div class="lab" style="margin-top:10px">Mock papers <span class="mt">this topic\'s questions in mixed mock papers</span></div>${L.filter(k=>k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}`:''}
   ${S.open.length?`<div class="lab" style="margin-top:10px">Open gaps (${S.open.length})</div><ul class="gl">${S.open.sort((a,b)=>b.pri-a.pri).map(gapItem).join('')}</ul>`:''}
   ${(()=>{const R=retestPlan(t.code),kind=R.due.length?'retest':S.open.length?'gapfix':'';if(!kind&&!R.wait.length)return '';const lbl=kind==='retest'?'retest round':'gap-fix round';
    return`<div class="row" style="margin:8px 0 0">${drillN?`<button class="btn inl" data-drill="${esc(t.code)}">Drill gap cards (${Math.min(24,gk.reduce((n,k)=>n+Math.min(3,deckCards.filter(c=>c.k===k).length),0))})</button>`:''}${req&&req.status==='open'?`<span class="tag Building">${req.type==='retest'?'Retest':'Gap-fix'} round requested ${esc(dstr(req.at))}</span>`:kind?`<button class="btn inl alt" data-req="${esc(t.code)}" data-kind="${kind}">Request ${lbl}</button>`:''}</div>
