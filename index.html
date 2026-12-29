@@ -149,10 +149,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291335"></script>
+<script src="config.js?v=202612291343"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291335"></script>
-<script src="extras.js?v=202612291335" defer></script>
+<script src="drive-shim.js?v=202612291343"></script>
+<script src="extras.js?v=202612291343" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -559,6 +559,7 @@ const RETEST=[1,3,7,14],EW={C:3,K:3,A:2,R:2,T:1.5,M:1,'?':2},KPST={Secure:'Stron
 const KPLB={Secure:'Secure',Strong:'Strong (unconfirmed)',Building:'Building',Gap:'Gap',New:'Not assessed'};
 const mainPack=code=>packsFor(code).find(p=>!p.round)||packsFor(code)[0]||null;
 const mocksFor=code=>Object.values(packs).filter(p=>p.code!==code&&p.type!=='report'&&p.covers.includes(code)&&Object.values(p.kpmap).some(v=>v===code||v.startsWith(code+':')));
+const mockFk=(p,n,code)=>{const v=p.qmap&&p.qmap[n];return v&&v.startsWith(code+':')?v.slice(code.length+1):''};
 const mockKp=(p,kp,code)=>{const v=p.kpmap[kp];if(!v)return null;if(v===code)return'mock';if(v.startsWith(code+':'))return v.slice(code.length+1)||'mock';return null};
 function topicKps(code){
  const o={};
@@ -575,11 +576,17 @@ function topicEvents(code){
  const ev=[];
  for(const a of topicAttempts(code)){const byKp={};
   const mp=packs[a.pack]&&packs[a.pack].code!==code?packs[a.pack]:null;
-  for(const r00 of a.rows||[]){let r0=r00;if(mp){const t=mockKp(mp,r00.kp,code);if(!t)continue;r0={...r00,kp:t}}const r=r0.m==null&&r0.kp?(+r0.lost>0?{...r0,m:+r0.lost,g:0}:{...r0,m:1,g:1}):r0; /* kp-mode rows: a KP with nothing lost counts as clean */if(!r.kp||r.m==null)continue;const x=byKp[r.kp]=byKp[r.kp]||{kp:r.kp,got:0,max:0,lost:[]};x.got+=+r.g||0;x.max+=+r.m;
-   if((+r.g||0)<+r.m)x.lost.push({n:r.n||'',e:r.e||(attKind(a)==='drill'?'K':'?'),lost:+r.m-(+r.g||0),c:r.c||''})}
+  for(const r00 of a.rows||[]){let r0=r00;if(mp){const t=mockKp(mp,r00.kp,code);if(!t)continue;r0={...r00,kp:t,fk:mockFk(mp,r00.n,code)}}const r=r0.m==null&&r0.kp?(+r0.lost>0?{...r0,m:+r0.lost,g:0}:{...r0,m:1,g:1}):r0; /* kp-mode rows: a KP with nothing lost counts as clean */if(!r.kp||r.m==null)continue;const x=byKp[r.kp]=byKp[r.kp]||{kp:r.kp,got:0,max:0,lost:[]};x.got+=+r.g||0;x.max+=+r.m;
+   if((+r.g||0)<+r.m)x.lost.push({n:r.n||'',e:r.e||(attKind(a)==='drill'?'K':'?'),lost:+r.m-(+r.g||0),c:r.c||'',fk:r.fk||''})}
   for(const x of Object.values(byKp))ev.push({...x,t:a.t,att:a.id,sub:a.sub||null,kind:attKind(a),title:a.title});}
- return ev;
+ ev.sort((a,b)=>a.t-b.t);const out=[];
+ for(const x of ev){const prev=[...out].reverse().find(y=>y.kp===x.kp);
+  if(x.kind==='drill'&&prev&&prev.kind==='drill'&&dstr(prev.t)===dstr(x.t)){prev.got+=x.got;prev.max+=x.max;prev.lost=prev.lost.concat(x.lost);prev.t=x.t;prev.att=x.att}else out.push({...x,lost:x.lost.slice()})}
+ return out; /* drills on the same day add up, so two short drills count like one longer one */
 }
+const drillKps=S=>[...new Set(S.open.flatMap(g=>g.kp==='mock'?(g.fks||[]):[g.kp]))];
+const kpCardN=(code,kp)=>decksFor(code).reduce((n,d)=>n+d.cards.filter(c=>c.k===kp).length,0);
+const drillNeed=(code,kp)=>Math.max(1,Math.min(3,kpCardN(code,kp)));
 function cardKp(code,kp){let s=0,r=0,tried=0;for(const d of decksFor(code))for(const c of d.cards)if(c.k===kp){const x=cs(c.id);if(x.s){tried++;s+=x.s;r+=x.r}}return{tried,acc:s?r/s:null}}
 const MEMO={};
 function kpState(code){
@@ -587,15 +594,18 @@ function kpState(code){
  if(MEMO[code]&&MEMO[code].sig===sig)return MEMO[code];
  const kps=topicKps(code),ev=topicEvents(code),out={kps:{},open:[],closed:[],sig};
  for(const [k,info] of Object.entries(kps)){
-  const e=ev.filter(x=>x.kp===k),open={},closed=[];let clean=[];
+  let e=ev.filter(x=>x.kp===k);const open={},closed=[];let clean=[];
+  if(info.mock){const fks=new Set(e.flatMap(x=>x.lost.map(l=>l.fk)).filter(Boolean));const t0=e.length?e[0].t:Infinity;
+   e=e.concat(ev.filter(x=>fks.has(x.kp)&&x.t>t0).map(x=>({...x,foreign:true}))).sort((a,b)=>a.t-b.t)} /* mock gaps clear through drills, rounds and papers on the KPs those questions test */
   for(const x of e){
+   if(x.foreign){if(x.got<x.max)clean=[];else if(x.max>0&&(x.kind!=='drill'||x.max>=drillNeed(code,x.kp))){const lc=clean[clean.length-1];if(lc&&lc.foreign&&dstr(lc.t)===dstr(x.t)){if(lc.kind==='drill')clean[clean.length-1]=x;continue}clean.push(x);if(Object.keys(open).length&&clean.length>=2&&clean[clean.length-1].t-clean[0].t>=7*DAY&&clean.some(c=>c.kind!=='drill')){for(const key of Object.keys(open)){open[key].closed=x.t;closed.push(open[key]);delete open[key]}clean=[]}}continue}
    if(x.got<x.max){for(const l of x.lost){const g=open[l.e]=open[l.e]||{code,kp:k,name:info.name,e:l.e,opened:x.t,items:[],sure:false,reopened:closed.some(c=>c.e===l.e)};g.items.push({...l,t:x.t,att:x.att,sub:x.sub,title:x.title,kind:x.kind});if(l.c==='sure')g.sure=true}clean=[]}
-   else if(x.max>0&&(x.kind!=='drill'||x.max>=3)){clean.push(x);
+   else if(x.max>0&&(x.kind!=='drill'||x.max>=drillNeed(code,k))){clean.push(x);
     if(Object.keys(open).length&&clean.length>=2&&clean[clean.length-1].t-clean[0].t>=7*DAY&&clean.some(c=>c.kind!=='drill')){for(const key of Object.keys(open)){open[key].closed=x.t;closed.push(open[key]);delete open[key]}clean=[]}}
   }
-  const og=Object.values(open);og.forEach(g=>{g.clean=clean.length;g.cleanPaper=clean.some(c=>c.kind!=='drill');g.lastClean=clean.length?clean[clean.length-1]:null});
+  const og=Object.values(open);og.forEach(g=>{g.fks=[...new Set(g.items.map(i=>i.fk).filter(Boolean))];g.clean=clean.length;g.cleanPaper=clean.some(c=>c.kind!=='drill');g.lastClean=clean.length?clean[clean.length-1]:null});
   og.forEach(g=>{const after=e.filter(x=>x.t>g.opened).length;g.step=after;g.due=after<RETEST.length?g.opened+RETEST[after]*DAY:(e[e.length-1].t+7*DAY);g.lost=g.items.reduce((s,i)=>s+i.lost,0);g.pri=g.lost*(EW[g.e]||2)*(g.sure?1.5:1)});
-  const hi=e.filter(x=>x.max&&x.got/x.max>=0.85&&(x.kind!=='drill'||x.max>=3)),last=e[e.length-1],ck=cardKp(code,k);
+  const hi=e.filter(x=>x.max&&x.got/x.max>=0.85&&(x.kind!=='drill'||x.max>=drillNeed(code,k))),last=e[e.length-1],ck=cardKp(code,k);
   let status;
   if(og.length)status=og.every(g=>(g.clean||0)>=1)?'Strong':'Gap'; /* fixed on the spot (clean drill or round) = Strong until the gap is confirmed closed */
   else if(e.length){const lp=last.got/last.max>=0.85;status=(lp&&hi.length>=2&&hi[hi.length-1].t-hi[0].t>=7*DAY)?'Secure':(lp&&hi.some(x=>x.kind!=='drill'))?'Strong':'Building'}
@@ -672,13 +682,13 @@ function progress(){
  const unk=allOpen.filter(g=>!ERR[g.e]);
  const mx=Math.max(1,...typeRows.map(r=>r.o.length+r.c.length));
  const gapItem=g=>`<li><span class="code">${esc(g.code)}</span> <b>${esc(g.name)}</b>${g.sure?' <span class="tag Gap">sure but wrong</span>':''}${g.reopened?' <span class="tag Building">reopened</span>':''}<div class="m">${g.items.map(i=>`${esc(i.n||i.kind)} · ${esc(dstr(i.t))} · lost ${i.lost}${gapNote(i)?' — '+esc(gapNote(i)):''}`).join('<br>')}</div><div class="m">${g.closed?`Closed ${esc(dstr(g.closed))}`:`Clean retests ${Math.min(g.clean||0,2)} of 2${g.lastClean?` (last: ${g.lastClean.kind==='drill'?'cards':'paper'}, ${esc(dstr(g.lastClean.t))})`:''}${(g.clean||0)>=1&&!g.cleanPaper?' · one must be on paper':''} · next retest ${g.due<=now?'<b style="color:var(--bad)">due now</b>':'due '+esc(dstr(g.due))} · step ${Math.min(g.step+1,4)} of 4`}</div></li>`;
- const tRow=o=>{const t=o.t,S=o.s,L=Object.values(S.kps),att=topicAttempts(t.code).slice().reverse(),req=preq[t.code],deckCards=decksFor(t.code).flatMap(d=>d.cards),gk=[...new Set(S.open.map(g=>g.kp))],drillN=deckCards.filter(c=>gk.includes(c.k)).length;
+ const tRow=o=>{const t=o.t,S=o.s,L=Object.values(S.kps),att=topicAttempts(t.code).slice().reverse(),req=preq[t.code],deckCards=decksFor(t.code).flatMap(d=>d.cards),gk=drillKps(S),drillN=deckCards.filter(c=>gk.includes(c.k)).length;
   const c={Secure:0,Strong:0,Building:0,Gap:0,New:0};L.forEach(k=>{if(!k.mock)c[k.status]++});
   return`<details class="topic pt" data-k="pt:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><span class="nm"><b>${esc(t.name)}</b><span class="mt">${esc(o.x.why)}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:c[k],c:COL[k]})),L.length)}</span>${rTag(o.x)}</summary>
   <div class="pk"><div class="lab">Knowledge points</div>${L.filter(k=>!k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}${L.some(k=>k.mock)?`<div class="lab" style="margin-top:10px">Mock papers <span class="mt">this topic\'s questions in mixed mock papers</span></div>${L.filter(k=>k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}`:''}
   ${S.open.length?`<div class="lab" style="margin-top:10px">Open gaps (${S.open.length})</div><ul class="gl">${S.open.sort((a,b)=>b.pri-a.pri).map(gapItem).join('')}</ul>`:''}
   ${(()=>{const R=retestPlan(t.code),kind=R.due.length?'retest':S.open.length?'gapfix':'';if(!kind&&!R.wait.length)return '';const lbl=kind==='retest'?'retest round':'gap-fix round';
-   return`<div class="row" style="margin:8px 0 0">${drillN?`<button class="btn inl" data-drill="${esc(t.code)}">Drill gap cards (${Math.min(drillN,15)})</button>`:''}${req&&req.status==='open'?`<span class="tag Building">${req.type==='retest'?'Retest':'Gap-fix'} round requested ${esc(dstr(req.at))}</span>`:kind?`<button class="btn inl alt" data-req="${esc(t.code)}" data-kind="${kind}">Request ${lbl}</button>`:''}</div>
+   return`<div class="row" style="margin:8px 0 0">${drillN?`<button class="btn inl" data-drill="${esc(t.code)}">Drill gap cards (${Math.min(24,gk.reduce((n,k)=>n+Math.min(3,deckCards.filter(c=>c.k===k).length),0))})</button>`:''}${req&&req.status==='open'?`<span class="tag Building">${req.type==='retest'?'Retest':'Gap-fix'} round requested ${esc(dstr(req.at))}</span>`:kind?`<button class="btn inl alt" data-req="${esc(t.code)}" data-kind="${kind}">Request ${lbl}</button>`:''}</div>
    <div class="hint">${kind==='retest'?`Retest round: fresh questions on ${R.due.length} Strong KP${R.due.length>1?'s':''} to confirm${S.open.length?` and ${S.open.length} open gap${S.open.length>1?'s':''} to fix`:''}.`:kind==='gapfix'?'Gap-fix round: fresh questions on the open gaps only.':''}${R.wait.length?` ${R.wait.length} Strong KP${R.wait.length>1?'s':''} can be retested from ${esc(dstr(R.from))}.`:''}</div><div class="hint" id="rq-${esc(t.code)}"></div>`})()}
   ${(()=>{const R=reportsFor(t.code);return R.length?`<div class="m">Latest gap report: <a href="${url(R[0].practice)}">${esc(R[0].title)}</a></div>`:''})()}
   ${req&&req.status==='built'&&packs[req.pack]?`<div class="m">Round ready: <b>${esc(packs[req.pack].title)}</b> (in the Inventory tab)</div>`:''}
@@ -728,9 +738,10 @@ function progress(){
  document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(reportText());document.getElementById('cmsg').textContent='Copied. Paste it to Claude.'}catch(e){document.getElementById('cmsg').textContent='Could not copy on this device.'}};
 }
 function drill(code){
- const S=kpState(code),gk=new Set(S.open.map(g=>g.kp)),cards=decksFor(code).flatMap(d=>d.cards).filter(c=>gk.has(c.k));
- const srt=L=>L.slice().sort((a,b)=>(weak(b.id)-weak(a.id))||(cs(a.id).s-cs(b.id).s));const per=[...gk].map(k=>srt(cards.filter(c=>c.k===k)));let pick=[];for(let r=0;r<5&&pick.length<15;r++)for(const L of per)if(L[r]&&pick.length<15&&(r<4||pick.length<12))pick.push(L[r]);
-  if(!pick.length)return;retUI=snapUI();setTabOnly('practise');start(sortLv(withDeck(pick)),'Gap drill · '+code,opt.secs||10,{code});
+ const S=kpState(code),gk=new Set(drillKps(S)),cards=decksFor(code).flatMap(d=>d.cards).filter(c=>gk.has(c.k));
+ const srt=L=>L.slice().sort((a,b)=>(weak(b.id)-weak(a.id))||(cs(a.id).s-cs(b.id).s));const kpPri={};S.open.forEach(g=>{for(const k of g.kp==='mock'?(g.fks||[]):[g.kp])kpPri[k]=(kpPri[k]||0)+g.pri});
+ const order=[...gk].sort((a,b)=>(kpPri[b]||0)-(kpPri[a]||0));let pick=[];for(const k of order){const L=srt(cards.filter(c=>c.k===k));pick=pick.concat(L.slice(0,3));if(pick.length>=24)break}
+ if(!pick.length)return;retUI=snapUI();setTabOnly('practise');start(sortLv(withDeck(pick)),'Gap drill · '+code,opt.secs||10,{code});
 }
 async function requestRound(code,kind){
  const choice=await askBuild(kind==='retest'?'Request a retest round':'Request a gap-fix round');if(!choice)return;
@@ -750,9 +761,10 @@ async function saveDrill(entry){
  const got=rows.reduce((s,r)=>s+r.g,0),max=rows.reduce((s,r)=>s+r.m,0);
  const a={id:'att-'+Date.now(),t:Date.now(),saved:Date.now(),kind:'drill',pack:p.id,title:'Card drill · '+(topics().find(x=>x.code===code)?.name||code),subject:p.subject,got,max,rows};
  try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue()}catch(e){return}
- const cl=rows.filter(r=>r.m>=3&&r.g===r.m).length,sh=rows.filter(r=>r.g===r.m&&r.m<3).length,ms=rows.filter(r=>r.g<r.m).length;
+ MEMO[code]=null;const KS=kpState(code).kps,today=r=>{const e=(KS[r.kp]||{}).events||[];const l=e[e.length-1];return l&&l.kind==='drill'?l:{max:r.m,got:r.g}};
+ const cl=rows.filter(r=>{const d=today(r);return d.got===d.max&&d.max>=drillNeed(code,r.kp)}).length,sh=rows.filter(r=>{const d=today(r);return d.got===d.max&&d.max<drillNeed(code,r.kp)}).length,ms=rows.filter(r=>r.g<r.m).length;
  let rid='';if(cl){rid=code+'--report-'+a.t;const K=kpState(code).kps;try{await db.collection('requests').doc(rid).set({id:rid,code,pack:p.id,title:topics().find(x=>x.code===code)?.name||code,at:a.t,status:'open',type:'report',source:'card drill',att:a.id,rows:rows.map(r=>({kp:r.kp,name:(K[r.kp]||{}).name||r.kp,m:r.m,g:r.g})),gaps:kpState(code).open.map(g=>({kp:g.kp,name:g.name,e:g.e,clean:g.clean||0}))})}catch(e){rid=''}}
- const el=document.getElementById('saved');if(el)el.insertAdjacentHTML('beforebegin',`<div class="kp" style="margin-top:10px"><b>Gap drill saved to Progress</b><p class="note">${cl?`${cl} knowledge point${cl>1?'s':''} got a clean retest (3+ cards, all right) and ${cl>1?'are':'is'} now Strong (unconfirmed). `:''}${sh?`${sh} had fewer than 3 cards, so they don't count as a retest yet. `:''}${ms?`${ms} had a miss, so ${ms>1?'those gaps restart':'that gap restarts'} its retest count. `:''}The gap closes for good after another clean result at least 7 days later, one of them on paper.</p>${rid?`<p class="note">A gap report and memory-refresh sheet for ${cl>1?'these knowledge points':'this knowledge point'} will be made tonight.</p>${mcp&&!window.hubInfo?'<button class="btn alt" id="rnow">Make it now</button><div class="hint" id="rnowm"></div>':''}`:''}</div>`);
+ const el=document.getElementById('saved');if(el)el.insertAdjacentHTML('beforebegin',`<div class="kp" style="margin-top:10px"><b>Gap drill saved to Progress</b><p class="note">${cl?`${cl} knowledge point${cl>1?'s':''} got a clean retest (enough cards today, all right) and ${cl>1?'are':'is'} now Strong (unconfirmed). `:''}${sh?`${sh} need${sh>1?'':'s'} a few more cards today to count as a retest: drill again. `:''}${ms?`${ms} had a miss, so ${ms>1?'those gaps restart':'that gap restarts'} its retest count. `:''}The gap closes for good after another clean result at least 7 days later, one of them on paper.</p>${rid?`<p class="note">A gap report and memory-refresh sheet for ${cl>1?'these knowledge points':'this knowledge point'} will be made tonight.</p>${mcp&&!window.hubInfo?'<button class="btn alt" id="rnow">Make it now</button><div class="hint" id="rnowm"></div>':''}`:''}</div>`);
  const rb=document.getElementById('rnow');if(rb)rb.onclick=async()=>{rb.disabled=true;const r=await buildNow('Build now (tapped in the hub): do part C for the gap report request '+rid+'. Skip parts A and B in this run.');const m=document.getElementById('rnowm');if(m)m.textContent=buildMsg(r).replace('The topic will show it','The Gap reports box will show it')};
 }
 
@@ -1053,7 +1065,7 @@ function clean(d){
  if(cards.some(c=>c.k==='other'))kps.other=kps.other||'Other';
  return{id:String(d.id),title:String(d.title||d.id),subject:d.subject?String(d.subject):'',code:d.code?String(d.code):'',source:d.source?String(d.source):'',order:+d.order||99,kps,cards};
 }
-function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:['retest','report','material'].includes(p.type)?p.type:(+p.round?'gapfix':''),sub:p.sub?String(p.sub):'',parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[],covers:Array.isArray(p.covers)?p.covers.map(String):[],kpmap:p.kpmap&&typeof p.kpmap==='object'?Object.fromEntries(Object.entries(p.kpmap).map(([k,v])=>[String(k),String(v)])):{}}}
+function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:['retest','report','material'].includes(p.type)?p.type:(+p.round?'gapfix':''),sub:p.sub?String(p.sub):'',parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[],covers:Array.isArray(p.covers)?p.covers.map(String):[],qmap:p.qmap&&typeof p.qmap==='object'?Object.fromEntries(Object.entries(p.qmap).map(([k,v])=>[String(k),String(v)])):{},kpmap:p.kpmap&&typeof p.kpmap==='object'?Object.fromEntries(Object.entries(p.kpmap).map(([k,v])=>[String(k),String(v)])):{}}}
 let ready={decks:false,packs:false,catalog:false};
 function rerender(){if(!(ready.decks&&ready.packs&&ready.catalog))return;if(view==='load'){const h=(location.hash||'').slice(1);setTab(['inventory','practise','mark','progress'].includes(h)?h:'progress');return}
  const st=snapUI();if(view==='inventory')inventory();else if(view==='home')home();else if(view==='progress')progress();restoreUI(st)}
