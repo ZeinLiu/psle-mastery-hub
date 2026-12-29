@@ -39,7 +39,7 @@ h3{font-size:18px;font-weight:700}
 .ok{color:var(--leaf);font-size:14px;min-height:20px}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--leaf)}
 .tag{flex:none;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap}
-.tag.Gap,.tag.r0,.tag.r1{background:var(--badbg);color:var(--bad)}.tag.Building,.tag.r2{background:var(--sunbg);color:var(--sun)}.tag.Strong,.tag.r3{background:var(--leafbg);color:var(--leaf)}.tag.New,.tag.rn{background:var(--skybg);color:var(--sky)}
+.tag.Gap,.tag.r0,.tag.r1{background:var(--badbg);color:var(--bad)}.tag.Building,.tag.r2{background:var(--sunbg);color:var(--sun)}.tag.Strong,.tag.r3{background:var(--leafbg);color:var(--leaf)}.tag.New,.tag.rn{background:var(--line);color:var(--mut)}
 .code{font:800 12px Nunito,sans-serif;color:var(--sky);background:var(--skybg);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .kp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px}
 .kp .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -143,10 +143,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291051"></script>
+<script src="config.js?v=202612291054"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291051"></script>
-<script src="extras.js?v=202612291051" defer></script>
+<script src="drive-shim.js?v=202612291054"></script>
+<script src="extras.js?v=202612291054" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -556,7 +556,7 @@ function allState(subjF){
 const gapNote=it=>{const rv=it.sub&&reviews[it.sub];const row=rv&&(rv.rows||[]).find(r=>r.n===it.n);return row&&row.note?String(row.note):''};
 
 /* ---------- charts ---------- */
-const COL={Secure:'var(--leaf)',Strong:'color-mix(in srgb,var(--leaf) 45%,var(--card))',Building:'var(--sky)',Gap:'var(--bad)',New:'var(--line)'};
+const COL={Secure:'var(--leaf)',Strong:'repeating-linear-gradient(135deg,var(--leaf) 0 4px,color-mix(in srgb,var(--leaf) 40%,var(--card)) 4px 8px)',Building:'var(--sky)',Gap:'var(--bad)',New:'color-mix(in srgb,var(--mut) 35%,var(--card))'};
 function stackBar(parts,total){if(!total)return'<div class="sbar"><i style="width:100%;background:var(--line)"></i></div>';return`<div class="sbar">${parts.filter(p=>p.v).map(p=>`<i style="width:${p.v/total*100}%;background:${p.c}" title="${esc(p.l)}: ${p.v}"></i>`).join('')}</div>`}
 function legend(parts){return`<div class="lgd">${parts.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.l)} <b>${p.v}</b></span>`).join('')}</div>`}
 function trendSvg(gaps){
