@@ -126,6 +126,7 @@ details.papers{margin:0 14px 10px;border:1px solid var(--line);border-radius:12p
 .pp{padding:10px 12px;border-top:1px solid var(--line)}.pp .ph{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pp .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.ck input{width:22px;height:22px;accent-color:var(--leaf)}
 .bp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;padding:8px 12px 12px}.bp a{display:block;text-decoration:none;color:var(--ink);font-size:12px}.bp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:12px}.mbox{background:var(--card);border-radius:18px;padding:18px;max-width:460px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.2)}.mbox h3{margin:0 0 6px}.mbox .btn{margin-top:8px}
 table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.hist .n{text-align:right;white-space:nowrap}
 </style>
 <main id="app" aria-live="polite"><p class="sub" style="margin-top:20px">Loading the hub…</p></main>
@@ -148,10 +149,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291309"></script>
+<script src="config.js?v=202612291318"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291309"></script>
-<script src="extras.js?v=202612291309" defer></script>
+<script src="drive-shim.js?v=202612291318"></script>
+<script src="extras.js?v=202612291318" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -222,9 +223,10 @@ const topics=()=>catalog?.topics||[];
 const SUBJ=['Science','Math','English'];
 const decksFor=code=>decks.filter(d=>deckCode(d)===code);
 const hasWork=t=>packsFor(t.code).length||decksFor(t.code).length;
-const papersFor=code=>{const own=packsFor(code),mine=own.filter(p=>!p.round),rounds=own.filter(p=>p.round).sort((a,b)=>a.round-b.round),mock=Object.values(packs).filter(p=>p.code!==code&&p.covers.includes(code));return mine.concat(rounds,mock)};
+const papersFor=code=>{const own=packsFor(code),mine=own.filter(p=>!p.round),rounds=own.filter(p=>p.round).sort((a,b)=>a.round-b.round),mock=Object.values(packs).filter(p=>p.code!==code&&p.type!=='report'&&p.covers.includes(code));return mine.concat(rounds,mock)};
 const paperKind=(p,code)=>p.code!==code?'Mock paper':p.round?(p.type==='retest'?'Retest round '+p.round:'Gap-fix round '+p.round):'Practice paper';
-const packsFor=code=>Object.values(packs).filter(p=>p.code===code).sort((a,b)=>(a.added||'').localeCompare(b.added||''));
+const reportsFor=code=>Object.values(packs).filter(p=>p.type==='report'&&(p.code===code||p.covers.includes(code))).sort((a,b)=>(b.added||'').localeCompare(a.added||''));
+const packsFor=code=>Object.values(packs).filter(p=>p.code===code&&p.type!=='report').sort((a,b)=>(a.added||'').localeCompare(b.added||''));
 
 /* ---------- shell ---------- */
 function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));try{history.replaceState(null,'','#'+t)}catch(e){}
@@ -277,13 +279,13 @@ function sumBox(code){const x=sums[code];if(!x)return '';const L=(c,h,a)=>a.leng
 function cleanSum(d){if(!d||!d.code)return null;const A=a=>Array.isArray(a)?a.filter(v=>typeof v==='string'&&v.trim()).map(v=>v.slice(0,400)).slice(0,12):[];return{code:String(d.code),key:A(d.key),tricky:A(d.tricky),focus:A(d.focus)}}
 function topicRow(t){
  const ps=packsFor(t.code).filter(p=>!p.round),rt=rating(t.code),PP=papersFor(t.code);
- if(!ps.length){const ds=decksFor(t.code);if(ds.length)return `<details class="topic" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · flashcards${t.size==='cards'?'':' · practice pack not built yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
+ if(!ps.length){const ds=decksFor(t.code);if(ds.length)return `<details class="topic" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · flashcards${t.size==='cards'?'':' · practice pack not built yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}${reportBox(t.code)}
  ${ds.map(d=>{const st=deckStats(d);return `<div class="pk"><div><b>${esc(d.title)}</b><div class="mt">${st.n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div></div>
   <div class="row" style="margin:0"><button class="btn inl alt" data-cards="${esc(d.id)}">Practise cards</button></div>
   <div class="mt">Rating: ${esc(rt.why)}</div></div>`}).join('')}</details>`}
- if(!ps.length)return `<details class="topic plan" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
+ if(!ps.length)return `<details class="topic plan" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}${reportBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
  const last=attempts.filter(a=>ps.some(p=>p.id===a.pack)).sort((a,b)=>b.t-a.t)[0];
- return `<details class="topic" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}
+ return `<details class="topic" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}${reportBox(t.code)}
  <details class="papers"><summary><span>Test papers (${PP.length})</span><span class="mt">practice, gap-fix and retest rounds, mock papers</span></summary>
  ${PP.map(p=>{const k=paperKind(p,t.code),sb=subFor(p.id),la=attempts.filter(a=>a.pack===p.id).sort((a,b)=>b.t-a.t)[0];return`<div class="pp"><div class="ph"><span class="tag ${k==='Practice paper'?'rn':k.startsWith('Retest')?'Unconf':k.startsWith('Gap')?'Building':'r2'}">${esc(k)}</span><b>${esc(p.title)}</b></div>
   <div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}added ${esc(p.added)}${la?` · last mark ${Math.round(pct(la)*100)}% on ${esc(dstr(la.t))}`:' · not marked yet'}</div>
@@ -298,6 +300,14 @@ function topicRow(t){
 
 function bookPages(code){if(window.hubInfo)return[];const out=[],seen=new Set();for(const m of mats){const r=m.result&&m.result.pages_by_topic;const L=r&&Array.isArray(r[code])?r[code]:[];for(const x of L){const id=String(x&&x.id||'');if(!/^[A-Za-z0-9_-]{6,80}$/.test(id)||seen.has(id))continue;seen.add(id);out.push({id,p:+x.p||0,t:String(x.t||'').slice(0,60),src:m.title})}}return out.sort((a,b)=>(a.p||999)-(b.p||999))}
 const bookBox=code=>{const B=bookPages(code);if(!B.length)return'';return`<details class="papers"><summary><span>Book pages (${B.length})</span><span class="mt">your photos of the matching pages in the book</span></summary><div class="bp">${B.map(b=>`<a href="/_blob/${esc(b.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(b.id)}" alt="Book page ${b.p||''}" loading="lazy"><span>${b.p?'p. '+b.p+' · ':''}${esc(b.t)}</span></a>`).join('')}</div></details>`};
+const reportBox=code=>{const R=reportsFor(code);if(!R.length)return'';return`<details class="papers" data-k="rp:${esc(code)}"><summary><span>Gap reports and memory refresh (${R.length})</span><span class="mt">made after each retest: key points, keyword chains and diagrams</span></summary>${R.map(p=>`<div class="pp"><div class="ph"><span class="tag Strong">Refresh sheet</span><b>${esc(p.title)}</b></div><div class="mt">added ${esc(p.added)}</div><div class="links"><a href="${url(p.practice)}">Open the PDF</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div></div>`).join('')}</details>`};
+function askBuild(what){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+ const can=!!mcp&&!window.hubInfo;
+ ov.innerHTML=`<div class="mbox"><h3>${esc(what)}</h3><p class="mt">${can?'Build it now and it is usually ready in 20 to 40 minutes, or leave it for tonight\'s 8:40 pm run.':'It will be built in tonight\'s 8:40 pm run. (Build now works in the claude.ai hub.)'}</p>${can?'<button class="btn" data-a="now">Build now</button>':''}<button class="btn alt" data-a="tonight">Build tonight</button><button class="btn alt" data-a="">Cancel</button></div>`;
+ document.body.appendChild(ov);const done=a=>{ov.remove();res(a)};ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)done(b.dataset.a||null);else if(e.target===ov)done(null)});
+ const f=ov.querySelector('[data-a]');if(f)f.focus()})}
+async function buildNow(note){if(!mcp)return'off';try{await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:'trig_013S9aHVa9kYpYBJ68R7DCbc',text:note},{cache:false});return'ok'}catch(e){return e&&e.code||'err'}}
+const buildMsg=r=>r==='ok'?'Building now: it usually takes 20 to 40 minutes. The topic will show it when it is ready.':r==='approval_required'||r==='not_in_manifest'||r==='consent_required'?'Building now needs your permission for Claude Code Remote. It will be built tonight instead.':r==='server_not_connected'?'Claude Code Remote is not connected, so it will be built tonight.':'Could not start it now; it will be built tonight.';
 const matLine=m=>{const done=m.status==='done',r=m.result||{};const t=m.code?(topics().find(x=>x.code===m.code)||{}).name||m.code:'';
  return`<div class="kp" style="padding:10px 12px;margin:8px 0"><div class="ph" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${done?'Strong':m.status==='working'?'Building':'rn'}">${done?'Added':m.status==='working'?'Working on it':'Waiting for Claude'}</span><b>${esc(m.title||m.type)}</b></div>
  <div class="mt">${esc(dstr(m.at))} · ${esc(m.subject)}${t?' · '+esc(t):''} · ${+(m.pages||[]).length} item${(m.pages||[]).length===1?'':'s'}</div>${done?`<div class="mt">${esc(String(r.summary||'Added to the hub.'))}</div>`:''}</div>`};
@@ -666,6 +676,7 @@ function progress(){
   ${(()=>{const R=retestPlan(t.code),kind=R.due.length?'retest':S.open.length?'gapfix':'';if(!kind&&!R.wait.length)return '';const lbl=kind==='retest'?'retest round':'gap-fix round';
    return`<div class="row" style="margin:8px 0 0">${drillN?`<button class="btn inl" data-drill="${esc(t.code)}">Drill gap cards (${Math.min(drillN,15)})</button>`:''}${req&&req.status==='open'?`<span class="tag Building">${req.type==='retest'?'Retest':'Gap-fix'} round requested ${esc(dstr(req.at))}</span>`:kind?`<button class="btn inl alt" data-req="${esc(t.code)}" data-kind="${kind}">Request ${lbl}</button>`:''}</div>
    <div class="hint">${kind==='retest'?`Retest round: fresh questions on ${R.due.length} Strong KP${R.due.length>1?'s':''} to confirm${S.open.length?` and ${S.open.length} open gap${S.open.length>1?'s':''} to fix`:''}.`:kind==='gapfix'?'Gap-fix round: fresh questions on the open gaps only.':''}${R.wait.length?` ${R.wait.length} Strong KP${R.wait.length>1?'s':''} can be retested from ${esc(dstr(R.from))}.`:''}</div><div class="hint" id="rq-${esc(t.code)}"></div>`})()}
+  ${(()=>{const R=reportsFor(t.code);return R.length?`<div class="m">Latest gap report: <a href="${url(R[0].practice)}">${esc(R[0].title)}</a></div>`:''})()}
   ${req&&req.status==='built'&&packs[req.pack]?`<div class="m">Round ready: <b>${esc(packs[req.pack].title)}</b> (in the Inventory tab)</div>`:''}
   <div class="lab" style="margin-top:10px">Attempts (${att.length})</div>${att.length?`<table class="hist"><tr><th>Date</th><th>Type</th><th class="n">Score</th><th class="n">%</th></tr>${att.map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${attKind(a)==='round'?(packs[a.pack]&&packs[a.pack].type==='retest'?'Retest round':'Gap-fix round'):{paper:'Paper',drill:'Card drill'}[attKind(a)]}</td><td class="n">${+a.got}/${+a.max}</td><td class="n">${Math.round(pct(a)*100)}</td></tr>`).join('')}</table>`:'<p class="hint">No attempts yet.</p>'}</div></details>`};
  app.innerHTML=`${subjChips(psubj,'psub')}
@@ -718,12 +729,15 @@ function drill(code){
   if(!pick.length)return;retUI=snapUI();setTabOnly('practise');start(sortLv(withDeck(pick)),'Gap drill · '+code,opt.secs||10,{code});
 }
 async function requestRound(code,kind){
+ const choice=await askBuild(kind==='retest'?'Request a retest round':'Request a gap-fix round');if(!choice)return;
  const msg=document.getElementById('rq-'+code);const S=kpState(code),p=mainPack(code),t=topics().find(x=>x.code===code);
  if(!db||!uid||!p){if(msg)msg.textContent='Sign in with Google to send a request.';return}
  const at=Date.now(),id=code+'--'+at;
  const R=retestPlan(code),type=kind==='retest'&&R.due.length?'retest':'gapfix',strong=type==='retest'?R.due.map(k=>({kp:k.kp,name:k.name,best:k.last})):[];
  const doc={id,code,pack:p.id,title:t?t.name:code,at,status:'open',type,strong,kps:[...new Set(S.open.map(g=>g.kp).concat(strong.map(k=>k.kp)))],gaps:S.open.map(g=>({kp:g.kp,name:g.name,e:g.e,lost:g.lost,sure:g.sure,items:g.items.map(i=>({n:i.n,att:i.att,note:gapNote(i).slice(0,200)}))}))};
- try{await db.collection('requests').doc(id).set(doc);preq[code]=doc;dsQueue(5000);progress()}catch(e){if(msg)msg.textContent='Could not send the request. Try again.'}
+ try{await db.collection('requests').doc(id).set(doc);preq[code]=doc;dsQueue(5000)}catch(e){if(msg)msg.textContent='Could not send the request. Try again.';return}
+ let note='';if(choice==='now'){const r=await buildNow('Build now (tapped in the hub): do part A for request '+id+' (and part C gap reports if any are waiting). Skip part B learning materials in this run.');note=buildMsg(r)}
+ const st=snapUI();progress();restoreUI(st);const m2=document.getElementById('rq-'+code);if(m2&&note)m2.textContent=note
 }
 async function saveDrill(entry){
  if(!G.drill||!db||!uid)return;const code=G.drill.code,p=mainPack(code);if(!p)return;
@@ -733,7 +747,9 @@ async function saveDrill(entry){
  const a={id:'att-'+Date.now(),t:Date.now(),saved:Date.now(),kind:'drill',pack:p.id,title:'Card drill · '+(topics().find(x=>x.code===code)?.name||code),subject:p.subject,got,max,rows};
  try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue()}catch(e){return}
  const cl=rows.filter(r=>r.m>=3&&r.g===r.m).length,sh=rows.filter(r=>r.g===r.m&&r.m<3).length,ms=rows.filter(r=>r.g<r.m).length;
- const el=document.getElementById('saved');if(el)el.insertAdjacentHTML('beforebegin',`<div class="kp" style="margin-top:10px"><b>Gap drill saved to Progress</b><p class="note">${cl?`${cl} knowledge point${cl>1?'s':''} got a clean retest (3+ cards, all right) and ${cl>1?'are':'is'} now Strong (unconfirmed). `:''}${sh?`${sh} had fewer than 3 cards, so they don't count as a retest yet. `:''}${ms?`${ms} had a miss, so ${ms>1?'those gaps restart':'that gap restarts'} its retest count. `:''}The gap closes for good after another clean result at least 7 days later, one of them on paper.</p></div>`);
+ let rid='';if(cl){rid=code+'--report-'+a.t;const K=kpState(code).kps;try{await db.collection('requests').doc(rid).set({id:rid,code,pack:p.id,title:topics().find(x=>x.code===code)?.name||code,at:a.t,status:'open',type:'report',source:'card drill',att:a.id,rows:rows.map(r=>({kp:r.kp,name:(K[r.kp]||{}).name||r.kp,m:r.m,g:r.g})),gaps:kpState(code).open.map(g=>({kp:g.kp,name:g.name,e:g.e,clean:g.clean||0}))})}catch(e){rid=''}}
+ const el=document.getElementById('saved');if(el)el.insertAdjacentHTML('beforebegin',`<div class="kp" style="margin-top:10px"><b>Gap drill saved to Progress</b><p class="note">${cl?`${cl} knowledge point${cl>1?'s':''} got a clean retest (3+ cards, all right) and ${cl>1?'are':'is'} now Strong (unconfirmed). `:''}${sh?`${sh} had fewer than 3 cards, so they don't count as a retest yet. `:''}${ms?`${ms} had a miss, so ${ms>1?'those gaps restart':'that gap restarts'} its retest count. `:''}The gap closes for good after another clean result at least 7 days later, one of them on paper.</p>${rid?`<p class="note">A gap report and memory-refresh sheet for ${cl>1?'these knowledge points':'this knowledge point'} will be made tonight.</p>${mcp&&!window.hubInfo?'<button class="btn alt" id="rnow">Make it now</button><div class="hint" id="rnowm"></div>':''}`:''}</div>`);
+ const rb=document.getElementById('rnow');if(rb)rb.onclick=async()=>{rb.disabled=true;const r=await buildNow('Build now (tapped in the hub): do part C for the gap report request '+rid+'. Skip parts A and B in this run.');const m=document.getElementById('rnowm');if(m)m.textContent=buildMsg(r).replace('The topic will show it','The Gap reports box will show it')};
 }
 
 function reportText(){
@@ -1033,7 +1049,7 @@ function clean(d){
  if(cards.some(c=>c.k==='other'))kps.other=kps.other||'Other';
  return{id:String(d.id),title:String(d.title||d.id),subject:d.subject?String(d.subject):'',code:d.code?String(d.code):'',source:d.source?String(d.source):'',order:+d.order||99,kps,cards};
 }
-function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:p.type==='retest'?'retest':(+p.round?'gapfix':''),parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[],covers:Array.isArray(p.covers)?p.covers.map(String):[]}}
+function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:['retest','report','material'].includes(p.type)?p.type:(+p.round?'gapfix':''),sub:p.sub?String(p.sub):'',parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[],covers:Array.isArray(p.covers)?p.covers.map(String):[]}}
 let ready={decks:false,packs:false,catalog:false};
 function rerender(){if(!(ready.decks&&ready.packs&&ready.catalog))return;if(view==='load'){const h=(location.hash||'').slice(1);setTab(['inventory','practise','mark','progress'].includes(h)?h:'progress');return}
  const st=snapUI();if(view==='inventory')inventory();else if(view==='home')home();else if(view==='progress')progress();restoreUI(st)}
@@ -1053,7 +1069,7 @@ async function boot(){
  db.collection('submissions').onSnapshot(snap=>{subs=snap.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.pages)).map(x=>({id:String(x.id),pack:x.pack?String(x.pack):null,title:String(x.title||''),subject:String(x.subject||''),code:String(x.code||''),at:+x.at||0,pages:x.pages.map(String),kinds:Array.isArray(x.kinds)?x.kinds.map(String):[]})).sort((a,b)=>b.at-a.at);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
  db.collection('reviews').onSnapshot(snap=>{dsQueue(20000);reviews={};snap.docs.map(d=>d.data()).filter(x=>x&&x.sub).forEach(x=>reviews[String(x.sub)]=x);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
  db.collection('decks').onSnapshot(snap=>{dsQueue(20000);clearTimeout(to);rawDecks=snap.docs.map(d=>d.data()).filter(Boolean).map(clean).sort((a,b)=>a.order-b.order);buildDecks();if(!opt.decks.size)decks.forEach(d=>opt.decks.add(d.id));ready.decks=true;rerender()},e=>{clearTimeout(to);app.innerHTML='<p class="err" style="margin-top:20px">The hub could not be loaded.</p>'});
- db.collection('requests').onSnapshot(snap=>{dsQueue(20000);preq={};snap.docs.map(d=>d.data()).filter(x=>x&&x.code).sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(x=>preq[String(x.code)]={code:String(x.code),at:+x.at||0,status:String(x.status||'open'),type:x.type==='retest'?'retest':'gapfix',pack:x.pack_built?String(x.pack_built):null});if(view==='progress'){const st=snapUI();progress();restoreUI(st)}},e=>{});
+ db.collection('requests').onSnapshot(snap=>{dsQueue(20000);preq={};snap.docs.map(d=>d.data()).filter(x=>x&&x.code&&x.type!=='report').sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(x=>preq[String(x.code)]={code:String(x.code),at:+x.at||0,status:String(x.status||'open'),type:x.type==='retest'?'retest':'gapfix',pack:x.pack_built?String(x.pack_built):null});if(view==='progress'){const st=snapUI();progress();restoreUI(st)}},e=>{});
  db.collection('materials').onSnapshot(snap=>{dsQueue(20000);mats=snap.docs.map(d=>d.data()).filter(x=>x&&x.id).map(x=>({id:String(x.id),subject:String(x.subject||''),code:String(x.code||''),type:String(x.type||''),title:String(x.title||''),pages:Array.isArray(x.pages)?x.pages:[],at:+x.at||0,status:String(x.status||'new'),result:x.result&&typeof x.result==='object'?x.result:null})).sort((a,b)=>b.at-a.at);if(view==='inventory'){const st=snapUI();inventory();restoreUI(st)}},e=>{});
  db.collection('summaries').onSnapshot(snap=>{dsQueue(20000);sums={};snap.docs.map(d=>cleanSum(d.data())).filter(Boolean).forEach(x=>sums[x.code]=x);rerender()},e=>{});
 db.collection('packs').onSnapshot(snap=>{dsQueue(20000);packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
