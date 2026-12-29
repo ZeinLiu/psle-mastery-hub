@@ -144,10 +144,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}.hist td,.hist th{
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}}
 </style>
 </div>
-<script src="config.js?v=202612291058"></script>
+<script src="config.js?v=202612291102"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="drive-shim.js?v=202612291058"></script>
-<script src="extras.js?v=202612291058" defer></script>
+<script src="drive-shim.js?v=202612291102"></script>
+<script src="extras.js?v=202612291102" defer></script>
 <script>
 {
 const app=document.getElementById('app');
@@ -535,7 +535,7 @@ function kpState(code){
   }
   const og=Object.values(open);
   og.forEach(g=>{const after=e.filter(x=>x.t>g.opened).length;g.step=after;g.due=after<RETEST.length?g.opened+RETEST[after]*DAY:(e[e.length-1].t+7*DAY);g.lost=g.items.reduce((s,i)=>s+i.lost,0);g.pri=g.lost*(EW[g.e]||2)*(g.sure?1.5:1)});
-  const hi=e.filter(x=>x.max&&x.got/x.max>=0.85),last=e[e.length-1],ck=cardKp(code,k);
+  const hi=e.filter(x=>x.max&&x.got/x.max>=0.85&&(x.kind!=='drill'||x.max>=3)),last=e[e.length-1],ck=cardKp(code,k);
   let status;
   if(og.length)status='Gap';
   else if(e.length){const lp=last.got/last.max>=0.85;status=(lp&&hi.length>=2&&hi[hi.length-1].t-hi[0].t>=7*DAY)?'Secure':(lp&&hi.some(x=>x.kind!=='drill'))?'Strong':'Building'}
