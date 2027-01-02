@@ -54,6 +54,16 @@ h3{font-size:18px;font-weight:700}
 .chopts{display:flex;flex-direction:column;gap:6px;margin-top:6px}.chop{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer}
 .chop input{margin-top:4px;width:18px;height:18px;flex:none}.chop.ok{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,var(--card))}.chop.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
 .chres{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.chres details summary{cursor:pointer;font-weight:700;color:var(--sky);min-height:36px;display:flex;align-items:center}
+body.kid .par,body.kid .jumprow{display:none!important}
+.chip.lock{margin-left:auto;border-style:dashed}.chip.lock[aria-pressed="true"]{background:var(--sunbg);color:var(--sun);border-color:var(--sun);border-style:solid}
+.sess.on{border-color:var(--leaf)}.big-t{font:800 40px "Baloo 2",sans-serif;margin:2px 0 4px;font-variant-numeric:tabular-nums}.big-t small{font-size:16px;color:var(--mut)}
+.nextup{border:2px solid var(--leaf)}.nextup .nt{font:800 20px "Baloo 2",sans-serif;margin:6px 0 2px;line-height:1.25}.nextup .m{margin-bottom:10px}.kp.small{padding:10px 12px}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;box-sizing:border-box}
+.notes-link{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.5px dashed var(--sky);border-radius:14px;color:var(--sky);background:var(--skybg);font-weight:700;text-decoration:none;margin:0 0 10px;padding:0 12px}
+.links a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;color:var(--sky);font-weight:700;background:var(--card)}.links a.q{background:var(--leaf);color:#fff!important;border-color:var(--leaf)}.pp.notes{border-left:4px solid var(--sky);background:var(--skybg)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}.wkd{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut)}.wkd b{font-size:12px;color:var(--ink);min-height:1.2em}
+.wkb{position:relative;width:100%;height:70px;background:var(--line);border-radius:6px;overflow:hidden}.wkb i{position:absolute;bottom:0;left:0;right:0;background:var(--sun)}.wkb i.ok{background:var(--leaf)}.wkb s{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.45}
+.pinin{font-size:26px;letter-spacing:10px;width:150px;padding:8px 10px;margin:6px 8px 6px 0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 </style></head><body>
 <div class="wrap">
 <style>header{display:flex;gap:14px;align-items:center}.sprout{width:56px;height:56px;flex:none}</style>
@@ -62,7 +72,7 @@ h3{font-size:18px;font-weight:700}
 <div><h1>PSLE Mastery Hub</h1><p class="sub" style="margin:2px 0 0">Every Math, Science and English topic, its practice pack, flashcards, marks and mastery rating in one place.</p></div>
 </header>
 <nav class="tabs" aria-label="Sections">
-<button class="chip" data-tab="progress">Progress</button><button class="chip" data-tab="inventory">Inventory</button><button class="chip" data-tab="practise">Practise</button><button class="chip" data-tab="mark">Submitted work</button>
+<button class="chip" data-tab="today">Today</button><button class="chip" data-tab="inventory">Papers</button><button class="chip" data-tab="practise">Cards</button><button class="chip" data-tab="mark">Hand in &amp; marks</button><button class="chip par" data-tab="progress">Progress</button><button class="chip lock" id="plock" aria-pressed="false">Parent</button>
 </nav>
 <style>
 .topic{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 8px}
@@ -173,7 +183,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const dstr=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 const DAY=864e5,GAPS=[0,0,1,3,7,14],LV=['','Recall','Apply','Tricky'];
 const RANK=[[0,'Seed'],[0.4,'Sprout'],[0.6,'Sapling'],[0.8,'Blossom'],[0.95,'Mighty tree']];
-const ERR={C:'Concept',K:'Knowledge',A:'Application',R:'Reading',M:'Mechanical slip',T:'Time / technique'};
+const ERR={C:"Didn't get the idea",K:"Didn't know the fact",A:"Couldn't use it",R:'Misread',M:'Careless slip',T:'Ran out of time / messy answer'};
 const RT=['Not learnt','Recall','Apply','Exam-ready'];
 let tab='inventory',view='load',db=null,uid=null,sample=null;
 let rawDecks=[],decks=[],extra=[],packs={},sums={},catalog=null,attempts=[];
@@ -242,16 +252,176 @@ function paperSum(code){const PP=papersFor(code);if(!PP.length)return`<div class
  const tag=r=>r.st==='marked'?`<span class="tag Strong">Marked${r.n>1?' ×'+r.n:''} · ${Math.round(pct(r.la)*100)}%</span>`:r.st==='waiting'?`<span class="tag Building">Submitted, waiting</span>`:`<span class="tag New">Not done yet</span>`;
  return`<div class="psum"><div class="lab">Papers</div><div class="pnum"><b>${PP.length}</b> in place · <b>${m}</b> marked${w?` · <b>${w}</b> waiting for marking`:''}${td?` · <b>${td}</b> not done yet`:''}</div>
   ${rows.map(r=>`<div class="kpl">${tag(r)}<span>${esc(r.k)}<span class="mt">${esc(r.p.title)}${r.la?` · last marked ${esc(dstr(r.la.t))}`:''}</span></span></div>`).join('')}</div>`}
-const paperKind=(p,code)=>p.code!==code?'Mock paper':p.round?(p.type==='retest'?'Retest round '+p.round:'Gap-fix round '+p.round):'Practice paper';
+const paperKind=(p,code)=>p.code!==code?'Practice exam':p.round?(p.type==='retest'?'Check-up '+p.round:'Fix-it sheet '+p.round):'Practice paper';
 const reportsFor=code=>Object.values(packs).filter(p=>p.type==='report'&&(p.code===code||p.covers.includes(code))).sort((a,b)=>(b.added||'').localeCompare(a.added||''));
 const packsFor=code=>Object.values(packs).filter(p=>p.code===code&&p.type!=='report').sort((a,b)=>(a.added||'').localeCompare(b.added||''));
 
 /* ---------- shell ---------- */
 function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));try{history.replaceState(null,'','#'+t)}catch(e){}
  clearInterval(timer);clearInterval(tick);
- ({inventory,practise:home,mark:()=>markStart(null),progress})[t]()}
+ lockIfIdle();if(t==='progress'&&!parentOn){t='today';tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t))}
+ ({today:todayView,inventory,practise:home,mark:()=>markStart(null),progress})[t]()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 const subjChips=(cur,id)=>`<div class="row" id="${id}">${['All',...SUBJ].map(s=>`<button class="chip sm" data-s="${s}" aria-pressed="${cur===s}">${s}</button>`).join('')}</div>`;
+
+/* ---------- Today, parent mode and study timing ---------- */
+const TARGET=90*60e3,BRK_AT=45*60e3,BRK_LEN=10*60e3,PAR_IDLE=20*60e3;
+let parentOn=false,parentT=0,todayTick=null,hbTick=null,pinReset=0,pinFails=0,pinWait=0;
+const MIN=ms=>Math.round(ms/60e3),hm=ms=>{const m=MIN(ms);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'};
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const tclock=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function psave(){if(!progRef)return;try{await progRef.set(prog)}catch(e){}dsQueue()}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const pinInfo=()=>{const p=prog.pin;if(!p||!p.h)return null;return pinReset>(+p.at||0)?null:p};
+function applyMode(){document.body.classList.toggle('kid',!parentOn);const b=document.getElementById('plock');if(b){b.textContent=parentOn?'Lock':'Parent';b.setAttribute('aria-pressed',String(parentOn))}}
+function lockIfIdle(){if(parentOn&&Date.now()-parentT>PAR_IDLE){parentOn=false;applyMode()}if(parentOn)parentT=Date.now()}
+function pinModal(mode,check){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+ const T={enter:['Parent mode','Enter the 4-digit parent PIN.'],set:['Set a parent PIN','Choose a 4-digit PIN for parent mode. Keep it away from ChengLin.'],change:['Change the parent PIN','Choose a new 4-digit PIN.']}[mode];
+ const box='type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="pinin"';
+ ov.innerHTML=`<div class="mbox"><h3>${T[0]}</h3><p class="mt">${T[1]}</p><input id="pin1" ${box} aria-label="PIN">${mode==='enter'?'':`<input id="pin2" ${box} aria-label="PIN again" placeholder="again">`}<div class="err" id="pinerr"></div><button class="btn" data-a="ok">OK</button><button class="btn alt" data-a="x">Cancel</button>${mode==='enter'?'<p class="hint">Forgot it? Ask Claude in chat to reset the parent PIN.</p>':''}</div>`;
+ document.body.appendChild(ov);const i1=ov.querySelector('#pin1'),i2=ov.querySelector('#pin2'),er=ov.querySelector('#pinerr');i1.focus();
+ const done=v=>{ov.remove();res(v)};
+ const ok=async()=>{const v=i1.value.trim();if(!/^\d{4}$/.test(v)){er.textContent='Use exactly 4 digits.';return}
+  if(i2&&i2.value.trim()!==v){er.textContent='The two PINs are different.';return}
+  if(check){if(Date.now()<pinWait){er.textContent='Too many tries. Wait a minute.';return}
+   if(!(await check(v))){pinFails++;if(pinFails>=5){pinWait=Date.now()+60e3;pinFails=0}er.textContent='Wrong PIN.';i1.value='';i1.focus();return}pinFails=0}
+  done(v)};
+ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)b.dataset.a==='ok'?ok():done(null);else if(e.target===ov)done(null)});
+ ov.addEventListener('keydown',e=>{if(e.key==='Enter')ok();if(e.key==='Escape')done(null)})})}
+async function newPin(v){const salt=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('');prog.pin={h:await sha(salt+v),s:salt,at:Date.now()};await psave()}
+async function parentBtn(){if(parentOn){parentOn=false;applyMode();if(tab==='progress')setTab('today');return}
+ const p=pinInfo();
+ if(!p){const v=await pinModal('set');if(!v)return;await newPin(v)}
+ else{const v=await pinModal('enter',async v=>(await sha(p.s+v))===p.h);if(!v)return}
+ parentOn=true;parentT=Date.now();applyMode();setTab(tab)}
+async function changePin(){const v=await pinModal('change');if(!v)return;await newPin(v);const m=document.getElementById('pinmsg');if(m)m.textContent='Parent PIN changed.'}
+
+/* study session: 90 minutes with one 10-minute break */
+const sessAct=(s,now=Date.now())=>s?Math.max(0,(s.bs||now)-s.start-(s.brk||0)):0;
+function sessStart(){if(prog.sess)return;const n=Date.now();prog.sess={start:n,brk:0,bs:0,nb:0,seen:n};psave()}
+function sessEnd(at){const s=prog.sess;if(!s)return;const end=Math.max(s.start,at||Date.now());if(s.bs){s.brk+=Math.max(0,end-s.bs);s.bs=0}
+ (prog.sessions=prog.sessions||[]).push({s:s.start,e:end,act:Math.max(0,end-s.start-s.brk),brk:s.brk,nb:s.nb||0});prog.sessions=prog.sessions.slice(-300);prog.sess=null;psave()}
+function sessBreak(){const s=prog.sess;if(!s||s.bs)return;s.bs=Date.now();s.nb=(s.nb||0)+1;psave()}
+function sessResume(){const s=prog.sess;if(!s||!s.bs)return;s.brk+=Date.now()-s.bs;s.bs=0;s.seen=Date.now();psave()}
+function heartbeat(){const s=prog.sess;if(!s||document.hidden)return;s.seen=Date.now();if(progRef)progRef.set(prog).catch(()=>{})}
+/* a session left open for more than 4 hours since the hub was last seen was forgotten: close it at that time */
+function sessTidy(){const s=prog.sess;if(s&&Date.now()-(+s.seen||s.start)>4*3600e3)sessEnd(+s.seen||s.start)}
+
+/* task timing */
+function taskStart(pid){const p=packs[pid];if(!p)return;prog.started=prog.started||{};if(!prog.started[pid])prog.started[pid]={t:Date.now()};sessStart();psave()}
+function taskFinish(pid){const p=packs[pid],st=prog.started&&prog.started[pid];if(!p||!st)return;const e=Date.now();
+ (prog.timelog=prog.timelog||[]).push({pack:pid,code:p.code,subject:p.subject||'',kind:p.round?(p.type==='retest'?'checkup':'fixit'):'paper',t:st.t,e,ms:e-st.t});prog.timelog=prog.timelog.slice(-400);
+ delete prog.started[pid];if(prog.sess)prog.sess.seen=e;psave()}
+const taskMs=pid=>(prog.timelog||[]).filter(x=>x.pack===pid).reduce((n,x)=>n+x.ms,0);
+function inSess(t){return (prog.sessions||[]).some(x=>t>=x.s&&t<=x.e)||(prog.sess&&t>=prog.sess.start)}
+/* minutes per day: session time, plus card rounds done outside a session */
+function dayTotals(){const o={},add=(k,f,v)=>{const d=o[k]=o[k]||{sess:0,cards:0,brk:0,nb:0,n:0};d[f]+=v};
+ for(const x of prog.sessions||[]){add(dk(x.s),'sess',x.act);add(dk(x.s),'brk',x.brk);add(dk(x.s),'nb',x.nb||0);add(dk(x.s),'n',1)}
+ if(prog.sess){add(dk(prog.sess.start),'sess',sessAct(prog.sess));add(dk(prog.sess.start),'n',1)}
+ for(const h of prog.history||[])if(h&&h.t&&+h.ms>0&&!inSess(h.t))add(dk(h.t),'cards',Math.min(+h.ms,3600e3));
+ return o}
+const dayTotal=d=>d?d.sess+d.cards:0;
+function weekDays(){const out=[],now=new Date();for(let i=6;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);out.push(d)}return out}
+function streak(T){let n=0;const now=new Date();for(let i=0;i<365;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),v=dayTotal(T[dk(d)]);if(v>=30*60e3)n++;else if(i>0)break}return n}
+function subjMins(days){const from=Date.now()-days*864e5,o={};for(const x of prog.timelog||[])if(x.e>=from){const s=x.subject||(topics().find(t=>t.code===x.code)||{}).subject||'Other';o[s]=(o[s]||0)+x.ms}
+ for(const h of prog.history||[])if(h&&h.t>=from&&+h.ms>0)o.Cards=(o.Cards||0)+Math.min(+h.ms,3600e3);return o}
+function weekBars(T){const W=weekDays(),mx=Math.max(TARGET,...W.map(d=>dayTotal(T[dk(d)])));
+ return`<div class="wk">${W.map(d=>{const v=dayTotal(T[dk(d)]),h=Math.round(v/mx*100),t=Math.round(TARGET/mx*100);return`<div class="wkd"><div class="wkb"><i style="height:${h}%" class="${v>=TARGET?'ok':''}"></i><s style="bottom:${t}%"></s></div><span>${d.toLocaleDateString(undefined,{weekday:'narrow'})}</span><b>${MIN(v)||''}</b></div>`}).join('')}</div><div class="hint" style="margin:4px 0 0">Minutes a day. The line is the 90-minute target.</div>`}
+
+/* what to do next: finish what's started, hand in, read marks, fix it, check-ups, then a new paper */
+function lastReviewOf(pid){return subFor(pid).map(x=>reviews[x.id]).filter(Boolean)[0]||null}
+function nextUp(){const out=[],seen=new Set(),now=Date.now(),add=x=>{const k=x.code||x.p?.id;if(seen.has(k))return;seen.add(k);out.push(x)};
+ const tname=c=>(topics().find(t=>t.code===c)||{}).name||c;
+ for(const [pid,v] of Object.entries(prog.started||{})){const p=packs[pid];if(p)add({k:'cont',p,code:p.code,title:p.title,why:`Started ${dstr(v.t)} at ${tclock(v.t)}. Tap "I've finished" when it's done.`})}
+ const fin=[...new Set((prog.timelog||[]).map(x=>x.pack))];
+ for(const pid of fin){const p=packs[pid];if(p&&!subFor(pid).length&&!attempts.some(a=>a.pack===pid))add({k:'hand',p,code:p.code,title:p.title,why:'Done on paper. Take photos so Claude can mark it.'})}
+ for(const x of subs){const r=reviews[x.id];if(r&&!savedSub(x.id))add({k:'marks',sub:x,code:x.code||packs[x.pack]?.code,title:x.title||packs[x.pack]?.title||'Your paper',why:`Marked: ${+r.got}/${+r.max}. See what to fix.`})}
+ let S=[];try{S=allState('All')}catch(e){}
+ const sm7=subjMins(7),rr=kind=>{const g={};topics().forEach(t=>{const w=roundWaiting(t.code,kind);if(w&&w.why==='ready')(g[t.subject]=g[t.subject]||[]).push({t,w})});
+  const ks=Object.keys(g).sort((a,b)=>(sm7[a]||0)-(sm7[b]||0)),o=[];while(ks.some(k=>g[k].length))for(const k of ks)if(g[k].length)o.push(g[k].shift());return o};
+ rr('gapfix').forEach(({t,w})=>add({k:'fix',p:w.p,code:t.code,title:w.p.title,why:`Fix-it sheet for ${tname(t.code)}: fresh questions on what you got wrong.`}));
+ rr('retest').forEach(({t,w})=>add({k:'check',p:w.p,code:t.code,title:w.p.title,why:`Check-up for ${tname(t.code)}: prove the fixes stuck.`}));
+ for(const o of S){const d=o.s.open.filter(g=>g.due<=now+12*3600e3);if(d.length&&decksFor(o.t.code).length)add({k:'drill',code:o.t.code,title:tname(o.t.code)+': card check-up',why:`${d.length} skill${d.length>1?'s':''} due for a check-up today.`})}
+ if(out.length<3){const sm=sm7,cand=topics().filter(t=>SUBJ.includes(t.subject)).map(t=>({t,p:mainPack(t.code)})).filter(x=>x.p&&!x.p.round&&!attempts.some(a=>a.pack===x.p.id)&&!subFor(x.p.id).length&&!(prog.started||{})[x.p.id]&&!fin.includes(x.p.id));
+  const bySubj=s=>cand.filter(x=>x.t.subject===s).sort((a,b)=>(/P6/.test(a.t.level)-/P6/.test(b.t.level)));
+  const order=SUBJ.slice().sort((a,b)=>(sm[a]||0)-(sm[b]||0));
+  for(const s of order){const x=bySubj(s)[0];if(x&&out.length<3)add({k:'new',p:x.p,code:x.t.code,title:x.p.title,why:`New practice paper · ${s}${/P6/.test(x.t.level)?' · P6: only if school has taught it':''}.`})}}
+ return out.slice(0,3)}
+const KLAB={cont:'Carry on',hand:'Hand in',marks:'Marks are in',fix:'Fix it',check:'Check-up',drill:'Card check-up',new:'New paper'};
+function nuButtons(x,big){const p=x.p,cls=big?'btn':'btn inl';
+ const notes=x.code&&reportsFor(x.code)[0];const nb=notes?`<a class="notes-link" href="${url(notes.practice)}" target="_blank" rel="noopener">Revision notes (no questions)</a>`:'';
+ if(x.k==='cont')return`<div class="row" style="margin:0"><a class="${cls} alt qlink" href="${url(p.practice)}" target="_blank" rel="noopener">Open the questions</a><button class="${cls}" data-fin="${esc(p.id)}">I've finished</button></div>${nb}`;
+ if(x.k==='hand')return`<button class="${cls}" data-sub="${esc(p.id)}">Hand in: take photos</button>`;
+ if(x.k==='marks')return`<button class="${cls}" data-rev="${esc(x.sub.id)}">See my marks</button>`;
+ if(x.k==='drill')return`<button class="${cls}" data-drill="${esc(x.code)}">Start the card check-up</button>`;
+ return`<a class="${cls} qlink" href="${url(p.practice)}" target="_blank" rel="noopener" data-start="${esc(p.id)}">Start: open the questions</a>${nb}`}
+function sessCard(){const s=prog.sess,now=Date.now();
+ if(!s)return`<div class="kp sess"><div class="lab" style="margin:0 0 4px">Study session</div><div class="m">Aim for 90 minutes today with one 10-minute break halfway.</div><button class="btn" id="ss">Start my study session</button></div>`;
+ const act=sessAct(s,now),p=Math.min(100,act/TARGET*100),stale=!s.bs&&now-(+s.seen||s.start)>45*60e3;
+ let msg='',btn='';
+ if(s.bs){const left=BRK_LEN-(now-s.bs);msg=left>0?`Break time. Back in <b id="brk">${clock(left)}</b>.`:'Break is over. Back to work!';btn='<button class="btn" id="sr">Back to work</button>'}
+ else if(act>=TARGET)msg='90 minutes done. Great work! End the session when you finish this task.';
+ else if(act>=BRK_AT&&!(s.nb>0)){msg='45 minutes done. Time for your 10-minute break: stand up, drink water, rest your eyes.';btn='<button class="btn sky" id="sb">Start my break</button>'}
+ else msg=s.nb>0?`Break done. ${MIN(TARGET-act)} minutes to go.`:`Break at 45 minutes, about ${tclock(now+BRK_AT-act)}.`;
+ return`<div class="kp sess on"><div class="top"><b>Study session</b><span class="sub" style="margin:0">started ${tclock(s.start)}</span></div>
+ <div class="big-t"><span id="sst">${clock(act)}</span><small> of 90:00</small></div><div class="pbar"><i id="ssb" style="width:${p}%"></i></div>
+ ${stale?`<div class="banner" style="margin-top:8px">Still studying? The hub was last open at ${tclock(+s.seen)}.</div><div class="row" style="margin:0 0 8px"><button class="btn inl" id="sy">Yes, still going</button><button class="btn inl alt" id="sx">I stopped at ${tclock(+s.seen)}</button></div>`:''}
+ <div class="m" style="margin:8px 0">${msg}</div>${btn}${s.bs?'':'<button class="btn alt" id="se">End session</button>'}</div>`}
+function todayView(){
+ view='today';M=null;S=null;clearInterval(todayTick);sessTidy();
+ const T=dayTotals(),tdy=T[dk(Date.now())],nu=nextUp(),gk=gapKps(),du=allCards().filter(c=>due(c.id)).length,sm=subjMins(7);
+ const first=nu[0],rest=nu.slice(1);
+ app.innerHTML=`${sessCard()}
+ <h2>Next up</h2>
+ ${first?`<div class="kp nextup"><span class="tag ${first.k==='fix'||first.k==='marks'?'Building':first.k==='check'||first.k==='drill'?'Unconf':'rn'}">${KLAB[first.k]}</span><div class="nt">${esc(first.title)}</div><div class="m">${esc(first.why)}${first.p&&first.p.questions?` · ${+first.p.questions} questions`:''}</div>${nuButtons(first,true)}</div>`
+  :`<div class="kp"><div class="m">Nothing waiting. Do a card round below, or pick any paper in Papers.</div></div>`}
+ ${rest.length?`<div class="lab" style="margin:12px 0 6px">After that</div>${rest.map(x=>`<div class="kp small"><div class="ph" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag rn">${KLAB[x.k]}</span><b>${esc(x.title)}</b></div><div class="mt" style="margin:2px 0 8px">${esc(x.why)}</div>${nuButtons(x,false)}</div>`).join('')}`:''}
+ <h2>5-minute fix</h2>
+ ${gk.length?`<button class="btn sky" id="t5">Cards on my weakest skills</button><div class="hint">${gk.slice(0,3).map(g=>esc(g.name)).join(' · ')}</div>`:du?`<button class="btn sky" id="t5d">Review ${du} card${du>1?'s':''} due today</button>`:'<p class="sub">No weak cards right now. Well done.</p>'}
+ <h2>This week</h2>
+ <div class="kp"><div class="top"><b>Today: ${MIN(dayTotal(tdy))} of 90 min</b><span class="sub" style="margin:0">${streak(T)} day streak (30+ min)</span></div>${weekBars(T)}
+ <div class="m" style="margin-top:8px">Last 7 days: ${['Math','Science','English','Cards'].map(s=>`${s} ${MIN(sm[s]||0)} min`).join(' · ')}</div></div>`;
+ const on=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
+ on('ss',()=>{sessStart();todayView()});on('sb',()=>{sessBreak();todayView()});on('sr',()=>{sessResume();todayView()});on('se',()=>{sessEnd();todayView()});
+ on('sy',()=>{prog.sess.seen=Date.now();psave();todayView()});on('sx',()=>{sessEnd(+prog.sess.seen);todayView()});
+ on('t5',()=>{sessStart();setTabOnly('practise');fixGaps()});on('t5d',()=>{sessStart();setTabOnly('practise');start(sortLv(withDeck(allCards().filter(c=>due(c.id)))),'Due review',opt.secs)});
+ app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sessStart();submitStart(b.dataset.sub)});
+ app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(b.dataset.rev));
+ app.querySelectorAll('[data-drill]').forEach(b=>b.onclick=()=>{sessStart();drill(b.dataset.drill)});
+ if(prog.sess)todayTick=setInterval(()=>{if(view!=='today'){clearInterval(todayTick);return}const s=prog.sess;if(!s){clearInterval(todayTick);return}
+  const a=sessAct(s),e=document.getElementById('sst'),b=document.getElementById('ssb'),k=document.getElementById('brk');if(e)e.textContent=clock(a);if(b)b.style.width=Math.min(100,a/TARGET*100)+'%';
+  if(k){const l=BRK_LEN-(Date.now()-s.bs);if(l<=0){todayView();return}k.textContent=clock(l)}
+  if(!s.bs&&((a>=BRK_AT&&a<BRK_AT+1500&&!(s.nb>0))||(a>=TARGET&&a<TARGET+1500)))todayView()},1000);
+}
+/* parent report at the top of Progress */
+function timeReport(){const T=dayTotals(),W=weekDays(),wk=W.reduce((n,d)=>n+dayTotal(T[dk(d)]),0),met=W.filter(d=>dayTotal(T[dk(d)])>=TARGET).length;
+ const ss=(prog.sessions||[]).filter(x=>x.s>=Date.now()-7*864e5),brk=ss.filter(x=>x.nb>0).length,sm=subjMins(7);
+ const recent=(prog.timelog||[]).slice(-8).reverse();
+ return`<div class="kp par"><div class="top"><b>Study time</b><span class="sub" style="margin:0">last 7 days</span></div>
+ <div class="m"><b>${hm(wk)}</b> in total · target met on <b>${met}</b> of 7 days · ${ss.length} session${ss.length===1?'':'s'}${ss.length?` · average ${hm(ss.reduce((n,x)=>n+x.act,0)/ss.length)} · break taken in ${brk} of ${ss.length}`:''}</div>
+ ${weekBars(T)}
+ <div class="m" style="margin-top:8px">By subject: ${['Math','Science','English','Cards'].map(s=>`${s} ${hm(sm[s]||0)}`).join(' · ')}</div>
+ ${recent.length?`<div class="lab" style="margin:10px 0 4px">Time on recent papers</div>${recent.map(x=>{const p=packs[x.pack],rv=lastReviewOf(x.pack);return`<div class="kpl"><span class="tag rn">${hm(x.ms)}</span><span>${esc(p?p.title:x.pack)}<span class="mt">${esc(dstr(x.t))}${p&&p.questions?` · ${(x.ms/60e3/+p.questions).toFixed(1)} min per question`:''}${rv?` · ${+rv.got}/${+rv.max}`:''}</span></span></div>`}).join('')}`:'<div class="mt" style="margin-top:6px">No timed papers yet. Papers are timed from "Start" to "I\'ve finished".</div>'}
+ <div class="row" style="margin:10px 0 0"><button class="chip sm" id="chpin">Change parent PIN</button></div><div class="hint" id="pinmsg"></div></div>`}
+/* paper state shown on every paper */
+function pState(p){const sb=subFor(p.id),at=attempts.filter(a=>a.pack===p.id),rv=sb.map(x=>reviews[x.id]).find(Boolean);
+ if(at.length||rv){const r=at.sort((a,b)=>b.t-a.t)[0]||rv;return`<span class="tag Strong">Marked ${+r.got}/${+r.max}</span>`}
+ if(sb.length)return'<span class="tag Building">Handed in</span>';
+ if((prog.started||{})[p.id])return'<span class="tag Unconf">Started</span>';
+ if((prog.timelog||[]).some(x=>x.pack===p.id))return'<span class="tag Building">Finished: hand in</span>';
+ return'<span class="tag New">To do</span>'}
+function p1Boot(){
+ sessTidy();applyMode();
+ const pb=document.getElementById('plock');if(pb)pb.onclick=parentBtn;
+ clearInterval(hbTick);hbTick=setInterval(heartbeat,120e3);
+ try{db.collection('catalog').onSnapshot(s=>{pinReset=Math.max(0,...s.docs.map(d=>+((d.data()||{}).pinReset)||0))},e=>{})}catch(e){}
+ document.addEventListener('click',e=>{const t=e.target&&e.target.closest;if(!t)return;
+  const a=e.target.closest('[data-start]');if(a){taskStart(a.dataset.start);setTimeout(()=>{if(view==="today")todayView();else if(view==='inventory')rerender2()},300);return}
+  const f=e.target.closest('[data-fin]');if(f){taskFinish(f.dataset.fin);if(view==="today")todayView();else if(view==='inventory')rerender2();return}
+  if(e.target.closest('#chpin'))changePin();
+  if(parentOn)parentT=Date.now()});
+}
 
 /* ---------- inventory ---------- */
 function inventory(){
@@ -265,17 +435,17 @@ function inventory(){
   <div class="st"><span>Flashcards</span><b>${nCards}</b></div>
   <div class="st"><span>Papers marked</span><b>${attempts.length}</b></div></div>
  ${subjChips(subj,'subj')}
- <p class="hint">Tap a topic: read its summary first, then print the practice PDF, submit his work for Claude to mark, and drill the cards. Ratings: 0 not learnt · 1 recall · 2 apply · 3 exam-ready.</p>
+ <p class="hint">Tap a topic to see its papers. Tap Start to open the questions, tap I've finished when you are done, then hand in photos. Ratings: 0 not learnt · 1 recall · 2 apply · 3 exam-ready.</p>
  ${groups.map(g=>{const list=show.filter(t=>t.subject===g);const ready=list.filter(hasWork).length;if(!list.length)return '';
   return `<h2>${g} <span class="sub" style="font:600 15px Nunito">${ready} of ${list.length} topics ready</span></h2>`+catGroups(g,list).map(c=>`<details class="cat" open><summary><span class="cn">${esc(c.name)}</span><span class="cm">${c.note?esc(c.note)+' · ':''}${c.items.filter(hasWork).length}/${c.items.length} ready</span></summary>${c.items.map(topicRow).join('')}</details>`).join('')}).join('')}
- <h2>Learning materials</h2>
+ <div class="par"><h2>Learning materials</h2>
  <p class="hint">Scan or upload anything he learns from: school worksheets and tests, textbook pages, notes, tuition or assessment books. Claude adds new knowledge points, cards, challenges and test papers from it overnight.</p>
  <button class="btn" id="addmat">Add learning material</button>
  ${mats.slice(0,6).map(matLine).join('')}${mats.length>6?`<p class="hint">${mats.length-6} more uploaded earlier.</p>`:''}
- <h2>Other papers</h2>
+ </div><h2>Other papers</h2>
  <button class="btn" id="extsub">Submit photos of a school paper, prelim or past-year paper</button>
  ${subs.filter(x=>!x.pack).slice(0,5).map(subLine).join('')}
- <div class="row">${catalog?.root?`<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--sky)" href="${url(catalog.root)}">Open the Drive folder</a>`:''}${catalog?.framework?`<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--sky)" href="${url(catalog.framework)}">Knowledge framework</a>`:''}<button class="chip" id="bk">Copy everything (backup or move to website)</button></div><div class="hint" id="bkmsg"></div>`;
+ <div class="row par">${catalog?.root?`<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--sky)" href="${url(catalog.root)}">Open the Drive folder</a>`:''}${catalog?.framework?`<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--sky)" href="${url(catalog.framework)}">Knowledge framework</a>`:''}<button class="chip" id="bk">Copy everything (backup or move to website)</button></div><div class="hint" id="bkmsg"></div>`;
  app.querySelectorAll('#subj .chip').forEach(b=>b.onclick=()=>{subj=b.dataset.s;inventory()});
  app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>submitStart(b.dataset.sub));
  app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(b.dataset.rev));
@@ -304,11 +474,11 @@ function topicRow(t){
  if(!ps.length)return `<details class="topic plan" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · planned, batch ${+t.batch||'-'} · ${t.size==='compact'?'compact':'full'} pack</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}${reportBox(t.code)}<div class="pk"><div class="mt">Pack not built yet. Ask Claude to build batch ${+t.batch||''}.</div></div></details>`;
  const last=attempts.filter(a=>ps.some(p=>p.id===a.pack)).sort((a,b)=>b.t-a.t)[0];
  return `<details class="topic" data-k="t:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><div><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.level)} · ${ps.length} pack${ps.length>1?'s':''}${last?` · last mark ${Math.round(pct(last)*100)}% on ${esc(dstr(last.t))}`:' · not marked yet'}</div></div>${rTag(rt)}</summary>${sumBox(t.code)}${bookBox(t.code)}${reportBox(t.code)}
- <details class="papers"><summary><span>Test papers (${PP.length})</span><span class="mt">practice, gap-fix and retest rounds</span></summary>
- ${PP.map((p,ix)=>{const k=paperKind(p,t.code),sb=subFor(p.id),la=attempts.filter(a=>a.pack===p.id).sort((a,b)=>b.t-a.t)[0];return`${k==='Mock paper'&&(ix===0||paperKind(PP[ix-1],t.code)!=='Mock paper')?'<div class="lab" style="padding:10px 12px 0;margin:0">Mock papers (mixed topics)</div>':''}<div class="pp"><div class="ph"><span class="tag ${k==='Practice paper'?'rn':k.startsWith('Retest')?'Unconf':k.startsWith('Gap')?'Building':'r2'}">${esc(k)}</span><b>${esc(p.title)}</b></div>
+ <details class="papers"><summary><span>Papers (${PP.length})</span><span class="mt">practice paper, fix-it sheets and check-ups</span></summary>
+ ${PP.map((p,ix)=>{const k=paperKind(p,t.code),sb=subFor(p.id),la=attempts.filter(a=>a.pack===p.id).sort((a,b)=>b.t-a.t)[0];return`${k==='Practice exam'&&(ix===0||paperKind(PP[ix-1],t.code)!=='Practice exam')?'<div class="lab" style="padding:10px 12px 0;margin:0">Practice exams (mixed topics)</div>':''}<div class="pp"><div class="ph"><span class="tag ${k==='Practice paper'?'rn':k.startsWith('Check')?'Unconf':k.startsWith('Fix')?'Building':'r2'}">${esc(k)}</span>${pState(p)}<b>${esc(p.title)}</b></div>
   <div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}added ${esc(p.added)}${la?` · last mark ${Math.round(pct(la)*100)}% on ${esc(dstr(la.t))}`:' · not marked yet'}</div>
-  <div class="links"><a href="${url(p.practice)}">Questions PDF</a><a href="${url(p.answer)}">Answer sheet</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div>
-  <div class="row" style="margin:6px 0 0"><button class="btn inl" data-sub="${esc(p.id)}">Submit my work</button></div>${sb.slice(0,3).map(subLine).join('')}</div>`}).join('')}</details>
+  <div class="links"><a class="q" href="${url(p.practice)}" target="_blank" rel="noopener" data-start="${esc(p.id)}">Start: questions</a><a href="${url(p.answer)}" target="_blank" rel="noopener">Answers (after you finish)</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div>
+  <div class="row" style="margin:6px 0 0">${(prog.started||{})[p.id]?`<button class="btn inl alt" data-fin="${esc(p.id)}">I've finished</button>`:''}<button class="btn inl" data-sub="${esc(p.id)}">Hand in my work</button></div>${sb.slice(0,3).map(subLine).join('')}</div>`}).join('')}</details>
  ${ps.map(p=>{const d=decks.find(x=>x.id===p.deck),n=d?d.cards.length:0,st=d?deckStats(d):null;
   return `<div class="pk"><div><b>${esc(p.title)}</b><div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}${p.size==='compact'?'Compact':'Full'} pack · ${esc(p.source)} · added ${esc(p.added)}</div>
   ${st?`<div class="mt">${n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div>`:''}</div>
@@ -318,7 +488,7 @@ function topicRow(t){
 
 function bookPages(code){if(window.hubInfo)return[];const out=[],seen=new Set();for(const m of mats){const r=m.result&&m.result.pages_by_topic;const L=r&&Array.isArray(r[code])?r[code]:[];for(const x of L){const id=String(x&&x.id||'');if(!/^[A-Za-z0-9_-]{6,80}$/.test(id)||seen.has(id))continue;seen.add(id);out.push({id,p:+x.p||0,t:String(x.t||'').slice(0,60),src:m.title})}}return out.sort((a,b)=>(a.p||999)-(b.p||999))}
 const bookBox=code=>{const B=bookPages(code);if(!B.length)return'';return`<details class="papers"><summary><span>Book pages (${B.length})</span><span class="mt">your photos of the matching pages in the book</span></summary><div class="bp">${B.map(b=>`<a href="/_blob/${esc(b.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(b.id)}" alt="Book page ${b.p||''}" loading="lazy"><span>${b.p?'p. '+b.p+' · ':''}${esc(b.t)}</span></a>`).join('')}</div></details>`};
-const reportBox=code=>{const R=reportsFor(code);if(!R.length)return'';return`<details class="papers" data-k="rp:${esc(code)}"><summary><span>Gap reports and memory refresh (${R.length})</span><span class="mt">made after each retest: key points, keyword chains and diagrams</span></summary>${R.map(p=>`<div class="pp"><div class="ph"><span class="tag Strong">Refresh sheet</span><b>${esc(p.title)}</b></div><div class="mt">added ${esc(p.added)}</div><div class="links"><a href="${url(p.practice)}">Open the PDF</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div></div>`).join('')}</details>`};
+const reportBox=code=>{const R=reportsFor(code);if(!R.length)return'';return`<details class="papers" data-k="rp:${esc(code)}"><summary><span>Revision notes (${R.length})</span><span class="mt">read these: key points, keyword chains and diagrams. No questions inside.</span></summary>${R.map(p=>`<div class="pp notes"><div class="ph"><span class="tag Strong">Revision notes</span><b>${esc(p.title)}</b></div><div class="mt">added ${esc(p.added)}</div><div class="links"><a href="${url(p.practice)}" target="_blank" rel="noopener">Read the notes</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div></div>`).join('')}</details>`};
 function askBuild(what){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
  const can=!!mcp&&!window.hubInfo;
  ov.innerHTML=`<div class="mbox"><h3>${esc(what)}</h3><p class="mt">${can?'Build it now and it is usually ready in 20 to 40 minutes, or leave it for tonight\'s 8:40 pm run.':'It will be built in tonight\'s 8:40 pm run. (Build now works in the claude.ai hub.)'}</p>${can?'<button class="btn" data-a="now">Build now</button>':''}<button class="btn alt" data-a="tonight">Build tonight</button><button class="btn alt" data-a="">Cancel</button></div>`;
@@ -354,7 +524,7 @@ function submitStart(pid){
 }
 function renderSubmit(){
  const p=S.pack&&packs[S.pack];
- if(!assets){app.innerHTML=`<h2>Submit my work</h2><p class="err">Photos can't be uploaded right now. Sign in again and retry.</p><button class="btn alt" id="bk2">Back</button>`;document.getElementById('bk2').onclick=()=>setTab('inventory');return}
+ if(!assets){app.innerHTML=`<h2>Hand in my work</h2><p class="err">Photos can't be uploaded right now. Sign in again and retry.</p><button class="btn alt" id="bk2">Back</button>`;document.getElementById('bk2').onclick=()=>setTab('inventory');return}
  const MT=['School worksheet','School test or exam','Textbook or notes','Tuition or assessment book','Other'],WANT=[['kps','Knowledge points and topic summary'],['cards','Flashcards'],['practice','Practice questions'],['challenge','Challenge questions'],['assess','Assessment paper (timed test)']];
  app.innerHTML=(S.mat?`<h2>Add learning material</h2>
  <div class="two"><div class="field"><label class="lab" for="ss">Subject</label><select id="ss">${SUBJ.concat(['Not sure']).map(x=>`<option ${S.subject===x?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -363,7 +533,7 @@ function renderSubmit(){
  <div class="field"><label class="lab" for="st">Name (optional)</label><input id="st" value="${esc(S.title)}" placeholder="e.g. Greatminds Heat worksheet 3"></div></div>
  <div class="field"><span class="lab">What should Claude build from it?</span>${WANT.map(([k,l])=>`<label class="ck"><input type="checkbox" data-want="${k}" ${S.wants.includes(k)?'checked':''}> ${l}</label>`).join('')}</div>
  <div class="field"><label class="lab" for="mn">Notes for Claude (optional)</label><input id="mn" value="${esc(S.note)}" placeholder="e.g. teacher said this is tested in SA2; focus on Q5 to Q8"></div>
- <p class="hint">Photos or PDFs both work. Answers written on the pages are fine: Claude uses them to see what he already knows.</p>`:`<h2>Submit my work</h2>
+ <p class="hint">Photos or PDFs both work. Answers written on the pages are fine: Claude uses them to see what he already knows.</p>`:`<h2>Hand in my work</h2>
  <p class="sub" style="margin:0 0 12px">${p?`<span class="code">${esc(p.code)}</span> <b>${esc(p.title)}</b> · ${esc(p.subject)}`:'Another paper (school test, prelim or past-year)'}</p>`)+`
  ${p||S.mat?'':`<div class="two"><div class="field"><label class="lab" for="st">Paper name</label><input id="st" value="${esc(S.title)}" placeholder="e.g. P5 SA2 Science or English Paper 2"></div><div class="field"><label class="lab" for="ss">Subject</label><select id="ss">${SUBJ.map(x=>`<option ${S.subject===x?'selected':''}>${x}</option>`).join('')}</select></div></div>`}
  <p class="hint">Snap a page, tap <b>Use Photo</b>, and the camera opens again for the next page. When every page is in, tap <b>Cancel</b> in the camera, check the pages below, then tap Send. Already have the pages as a PDF? Use <b>Upload a PDF file</b>.</p>
@@ -574,7 +744,7 @@ function catOf(t){const L=CATS[t.subject]||[];const c=String(t.code);for(let i=0
 function catGroups(subject,list){const L=CATS[subject]||[],out=L.map(([name,note])=>({name,note,items:[]})),other={name:'Other',note:'',items:[]};list.forEach(t=>{const i=catOf(t);(i<0?other:out[i]).items.push(t)});return out.concat([other]).filter(g=>g.items.length)}
 /* ---------- mastery engine: KP status, gaps, retests and system ratings ---------- */
 const RETEST=[1,3,7,14],EW={C:3,K:3,A:2,R:2,T:1.5,M:1,'?':2},KPST={Secure:'Strong',Strong:'Unconf',Building:'Building',Gap:'Gap',New:'New'};
-const KPLB={Secure:'Secure',Strong:'Strong (unconfirmed)',Building:'Building',Gap:'Gap',New:'Not assessed'};
+const KPLB={Secure:'Mastered',Strong:'Fixed once: check again',Building:'Getting there',Gap:'To fix',New:'Not started'};
 const mainPack=code=>packsFor(code).find(p=>!p.round)||packsFor(code)[0]||null;
 const mocksFor=code=>Object.values(packs).filter(p=>MOCK_IN_TOPICS&&p.code!==code&&p.type!=='report'&&p.covers.includes(code)&&Object.values(p.kpmap).some(v=>v===code||v.startsWith(code+':')));
 const mockFk=(p,n,code)=>{const v=p.qmap&&p.qmap[n];return v&&v.startsWith(code+':')?v.slice(code.length+1):''};
@@ -711,7 +881,7 @@ function progress(){
   ${(()=>{const R=reportsFor(t.code);return R.length?`<div class="m">Latest gap report: <a href="${url(R[0].practice)}">${esc(R[0].title)}</a></div>`:''})()}
   ${req&&req.status==='built'&&packs[req.pack]?`<div class="m">Round ready: <b>${esc(packs[req.pack].title)}</b> (in the Inventory tab)</div>`:''}
   <div class="lab" style="margin-top:10px">Attempts (${att.length})</div>${att.length?`<table class="hist"><tr><th>Date</th><th>Type</th><th class="n">Score</th><th class="n">%</th></tr>${att.map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${packs[a.pack]&&packs[a.pack].code!==t.code?'Mock paper':attKind(a)==='round'?(packs[a.pack]&&packs[a.pack].type==='retest'?'Retest round':'Gap-fix round'):(a.ch?'Challenge':{paper:'Paper',drill:'Card drill'}[attKind(a)])}</td>${(()=>{const mp=packs[a.pack]&&packs[a.pack].code!==t.code?packs[a.pack]:null;let g=+a.got,m=+a.max;if(mp){g=0;m=0;for(const r of a.rows||[])if(mockKp(mp,r.kp,t.code)){g+=+r.g||0;m+=+r.m||0}}return`<td class="n">${g}/${m}</td><td class="n">${m?Math.round(g/m*100):0}</td>`})()}</tr>`).join('')}</table>`:'<p class="hint">No attempts yet.</p>'}</div></details>`};
- app.innerHTML=`${subjChips(psubj,'psub')}
+ app.innerHTML=`${timeReport()}${subjChips(psubj,'psub')}
  <div class="kp today"><div class="lab">Today</div>${dueNow.length?`<div class="m"><b>${dueNow.length} retest${dueNow.length>1?'s':''} due</b></div><ul class="gl">${dueNow.slice(0,4).map(g=>`<li><span class="code">${esc(g.code)}</span> ${esc(g.name)} · ${esc(g.e)} ${esc(ERR[g.e]||'')}</li>`).join('')}</ul>`:'<div class="m">No retests due today.</div>'}
  ${nextFix?`<div class="m" style="margin-top:6px">Next best fix: <b>${esc(nextFix.code)} ${esc(nextFix.name)}</b> (${esc(ERR[nextFix.e]||nextFix.e)} gap, ${nextFix.lost} mark${nextFix.lost>1?'s':''} at stake)</div>`:''}</div>
  <h2>Overview</h2>${subjs.map(subjBlock).join('')}
@@ -1018,6 +1188,11 @@ function mergeProg(d){
  prog.history.sort((a,b)=>a.t-b.t);prog.history=prog.history.slice(-60);
  if(d.best&&(+d.best.score||0)>(+prog.best.score||0)){prog.best=d.best;ch=true}
  for(const [k,v] of Object.entries(d.recheck||{})){if(!v)continue;const o=prog.recheck[k];if(!o){prog.recheck[k]=v;ch=true}else if(+v.due<+o.due){o.due=+v.due;ch=true}}
+ {const ks=new Set((prog.sessions=prog.sessions||[]).map(x=>x.s));for(const x of Array.isArray(d.sessions)?d.sessions:[])if(x&&+x.s&&!ks.has(+x.s)){prog.sessions.push(x);ch=true}prog.sessions.sort((a,b)=>a.s-b.s);prog.sessions=prog.sessions.slice(-300)}
+ {const kt=new Set((prog.timelog=prog.timelog||[]).map(x=>x.pack+'|'+x.t));for(const x of Array.isArray(d.timelog)?d.timelog:[])if(x&&x.pack&&!kt.has(x.pack+'|'+x.t)){prog.timelog.push(x);ch=true}prog.timelog.sort((a,b)=>a.t-b.t);prog.timelog=prog.timelog.slice(-400)}
+ {prog.started=prog.started||{};const done=new Set(prog.timelog.map(x=>x.pack+'|'+x.t));for(const [k,v] of Object.entries(d.started&&typeof d.started==='object'?d.started:{}))if(v&&!prog.started[k]&&!done.has(k+'|'+v.t)){prog.started[k]=v;ch=true}}
+ if(d.pin&&d.pin.h&&(+d.pin.at||0)>(+(prog.pin||{}).at||0)){prog.pin=d.pin;ch=true}
+ if(d.sess&&+d.sess.start&&!prog.sess&&!prog.sessions.some(x=>x.s===+d.sess.start)){prog.sess=d.sess;ch=true}
  return ch;
 }
 async function driveSync(manual){
@@ -1090,7 +1265,7 @@ function clean(d){
 }
 function cleanPack(p){if(!p||!p.id)return null;return{id:String(p.id),code:String(p.code||''),subject:String(p.subject||'Science'),title:String(p.title||p.id),level:String(p.level||''),size:String(p.size||'full'),source:String(p.source||''),added:String(p.added||''),deck:String(p.deck||p.id),folder:p.folder,practice:p.practice,answer:p.answer,questions:+p.questions||0,marks:+p.marks||0,kps:p.kps&&typeof p.kps==='object'?p.kps:{},key:Array.isArray(p.key)?p.key.map(String):[],round:+p.round||0,type:['retest','report','material'].includes(p.type)?p.type:(+p.round?'gapfix':''),sub:p.sub?String(p.sub):'',parent:p.parent?String(p.parent):null,targets:Array.isArray(p.targets)?p.targets.map(String):[],covers:Array.isArray(p.covers)?p.covers.map(String):[],qmap:p.qmap&&typeof p.qmap==='object'?Object.fromEntries(Object.entries(p.qmap).map(([k,v])=>[String(k),String(v)])):{},kpmap:p.kpmap&&typeof p.kpmap==='object'?Object.fromEntries(Object.entries(p.kpmap).map(([k,v])=>[String(k),String(v)])):{}}}
 let ready={decks:false,packs:false,catalog:false};
-function rerender(){if(!(ready.decks&&ready.packs&&ready.catalog))return;if(view==='load'){const h=(location.hash||'').slice(1);setTab(['inventory','practise','mark','progress'].includes(h)?h:'progress');return}
+function rerender(){if(!(ready.decks&&ready.packs&&ready.catalog))return;if(view==='load'){const h=(location.hash||'').slice(1);setTab(['today','inventory','practise','mark','progress'].includes(h)?h:'today');return}
  const st=snapUI();if(view==='inventory')inventory();else if(view==='home')home();else if(view==='progress')progress();restoreUI(st)}
 async function boot(){
  const to=setTimeout(()=>{if(view==='load')app.innerHTML='<p class="err" style="margin-top:20px">Still loading from Google Drive… If this stays, check the connection and reload.</p>'},10000);
@@ -1099,7 +1274,7 @@ async function boot(){
  const user=await claude.use('user');try{uid=user?await user.id():null}catch(e){uid=null}
  if(uid){
   progRef=db.doc('data/users/'+uid+'/progress');extraRef=db.doc('data/users/'+uid+'/extra');repRef=db.doc('reports/'+uid);
-  try{const p=await progRef.get();if(p.exists){const d=p.data();prog={cards:{...(d.cards||{})},history:[...(d.history||[])],best:{...(d.best||{})},recheck:{...(d.recheck||{})}}}}catch(e){}
+  try{const p=await progRef.get();if(p.exists){const d=p.data();prog={cards:{...(d.cards||{})},history:[...(d.history||[])],best:{...(d.best||{})},recheck:{...(d.recheck||{})},...(d.pin&&d.pin.h?{pin:d.pin}:{}),sessions:Array.isArray(d.sessions)?d.sessions:[],timelog:Array.isArray(d.timelog)?d.timelog:[],started:d.started&&typeof d.started==='object'?d.started:{},sess:d.sess&&+d.sess.start?d.sess:null}}}catch(e){}
   try{const x=await extraRef.get();if(x.exists){const d=x.data();extra=(Array.isArray(d.cards)?d.cards:[]).filter(c=>c&&c.id&&c.src&&Array.isArray(c.o)).map(c=>({id:String(c.id),src:String(c.src),k:String(c.k),l:+c.l||2,q:String(c.q),o:c.o.map(String),e:String(c.e||''),ai:true}))}}catch(e){}
   try{const s=await db.collection('data/users/'+uid).get();attempts=s.docs.map(d=>d.data()).filter(a=>a&&String(a.id||'').startsWith('att-')&&+a.max>0).map(a=>({...a,t:+a.t||0,got:+a.got||0,max:+a.max,rows:Array.isArray(a.rows)?a.rows:[]}))}catch(e){}
  }
@@ -1113,10 +1288,10 @@ async function boot(){
  db.collection('summaries').onSnapshot(snap=>{dsQueue(20000);sums={};snap.docs.map(d=>cleanSum(d.data())).filter(Boolean).forEach(x=>sums[x.code]=x);rerender()},e=>{});
 db.collection('packs').onSnapshot(snap=>{dsQueue(20000);packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
  db.collection('catalog').onSnapshot(snap=>{dsQueue(20000);const d=(snap.docs.map(x=>x.data()).find(x=>x&&Array.isArray(x.topics)))||null;catalog=d&&Array.isArray(d.topics)?{...d,topics:d.topics.filter(t=>t&&t.code).map(t=>({code:String(t.code),subject:String(t.subject||''),name:String(t.name||''),level:String(t.level||''),size:String(t.size||''),batch:+t.batch||0}))}:{topics:[]};ready.catalog=true;rerender()},e=>{catalog={topics:[]};ready.catalog=true;rerender()});
- dsBoot();
+ dsBoot();p1Boot();
  document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#dsnow');if(t){t.disabled=true;driveSync(true)}});
 }
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab&&['inventory','practise','mark','progress'].includes(h)&&view!=='load')setTab(h)});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab&&['today','inventory','practise','mark','progress'].includes(h)&&view!=='load')setTab(h)});
 boot();
 
 /* Jump links between a topic in Progress and the same topic in Inventory */
@@ -1131,7 +1306,7 @@ function jumpTo(t,code){const tp=topics().find(x=>x.code===code);
 function addJumps(){if(!app)return;
  const mk=(sel,to,label)=>app.querySelectorAll(sel).forEach(d=>{if(d.querySelector(':scope>.jumprow'))return;const code=d.dataset.k.split(':').slice(1).join(':');const r=document.createElement('div');r.className='jumprow';
   r.innerHTML=`<button class="jump" type="button">${label}</button>`;r.firstChild.onclick=e=>{e.preventDefault();jumpTo(to,code)};const sm=d.querySelector(':scope>summary');sm?sm.after(r):d.prepend(r)});
- if(view==='progress')mk('details.pt[data-k^="pt:"]','inventory','Open in Inventory: packs, test papers, cards →');
+ if(view==='progress')mk('details.pt[data-k^="pt:"]','inventory','Open in Papers: papers, fix-it sheets, cards →');
  if(view==='inventory')mk('details[data-k^="t:"]','progress','See this topic in Progress →');}
 {const _inv=inventory,_prog=progress;inventory=function(){const r=_inv.apply(this,arguments);addJumps();return r};progress=function(){const r=_prog.apply(this,arguments);addJumps();return r}}
 
