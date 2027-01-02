@@ -63,7 +63,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .links a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;color:var(--sky);font-weight:700;background:var(--card)}.links a.q{background:var(--leaf);color:#fff!important;border-color:var(--leaf)}.pp.notes{border-left:4px solid var(--sky);background:var(--skybg)}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}.wkd{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut)}.wkd b{font-size:12px;color:var(--ink);min-height:1.2em}
 .wkb{position:relative;width:100%;height:70px;background:var(--line);border-radius:6px;overflow:hidden}.wkb i{position:absolute;bottom:0;left:0;right:0;background:var(--sun)}.wkb i.ok{background:var(--leaf)}.wkb s{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.45}
-.pinin{font-size:26px;letter-spacing:10px;width:150px;padding:8px 10px;margin:6px 8px 6px 0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.btn.danger{background:var(--bad);color:#fff}.pinin{font-size:26px;letter-spacing:10px;width:150px;padding:8px 10px;margin:6px 8px 6px 0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 </style></head><body>
 <div class="wrap">
 <style>header{display:flex;gap:14px;align-items:center}.sprout{width:56px;height:56px;flex:none}</style>
@@ -419,6 +419,7 @@ function p1Boot(){
  document.addEventListener('click',e=>{const t=e.target&&e.target.closest;if(!t)return;
   const a=e.target.closest('[data-start]');if(a){taskStart(a.dataset.start);setTimeout(()=>{if(view==="today")todayView();else if(view==='inventory')rerender2()},300);return}
   const f=e.target.closest('[data-fin]');if(f){taskFinish(f.dataset.fin);if(view==="today")todayView();else if(view==='inventory')rerender2();return}
+  const dp=e.target.closest('[data-delpack]');if(dp){delPaper(dp.dataset.delpack);return}
   if(e.target.closest('#chpin'))changePin();
   if(parentOn)parentT=Date.now()});
 }
@@ -440,6 +441,24 @@ async function autoSave(){if(asBusy||!db||!uid||!progRef)return;asBusy=true;let 
   if(n){Object.keys(MEMO).forEach(k=>delete MEMO[k]);try{await progRef.set(prog)}catch(e){}dsQueue();try{await writeReport()}catch(e){}
    if(!M){if(view==='today')todayView();else if(view==='progress')progress();else if(view==='inventory'||view==='mark')rerender2()}}}
  catch(e){}asBusy=false}
+/* parent only: delete a paper (pack) and move its PDFs to the Drive bin */
+const driveId=u=>{const m=String(u||'').match(/\/d\/([A-Za-z0-9_-]{10,})|[?&]id=([A-Za-z0-9_-]{10,})/);return m?(m[1]||m[2]):''};
+function confirmBox(title,body,yes){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+ ov.innerHTML=`<div class="mbox"><h3>${esc(title)}</h3><p class="mt">${body}</p>${yes?`<button class="btn danger" data-a="y">${esc(yes)}</button>`:''}<button class="btn alt" data-a="n">${yes?'Cancel':'OK'}</button></div>`;
+ document.body.appendChild(ov);const done=v=>{ov.remove();res(v)};ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)done(b.dataset.a==='y');else if(e.target===ov)done(false)});ov.querySelector('[data-a]').focus()})}
+async function delPaper(pid){const p=packs[pid];if(!p||!parentOn)return;parentT=Date.now();
+ if(window.hubInfo){await confirmBox('Delete in the claude.ai hub','Papers can only be deleted in the hub on claude.ai. The website updates by itself afterwards.','');return}
+ const sb=subFor(pid),at=attempts.filter(a=>a.pack===pid),isNotes=p.type==='report';
+ const warn=[at.length?`Its marks (${at.map(a=>+a.got+'/'+ +a.max).join(', ')}) will stop counting in Progress.`:'',sb.length?`The ${sb.length} handed-in cop${sb.length>1?'ies stay':'y stays'} in Hand in &amp; marks.`:''].filter(Boolean);
+ const ok=await confirmBox(`Delete “${p.title}”?`,`This removes the ${isNotes?'revision notes':'paper'} from the hub and moves ${isNotes?'the PDF':'the questions and answers PDFs'} to the Google Drive bin, where they can be restored for 30 days.${warn.length?'<br><br><b>'+warn.join(' ')+'</b>':''}`,isNotes?'Delete the notes':'Delete the paper');if(!ok)return;
+ try{await db.collection('packs').doc(pid).delete()}catch(e){await confirmBox('Could not delete','The paper could not be deleted this time. Check the connection and try again.','');return}
+ delete packs[pid];if(prog.started&&prog.started[pid]){delete prog.started[pid];psave()}
+ Object.keys(MEMO).forEach(k=>delete MEMO[k]);dsQueue(5000);
+ let n=0,want=[p.practice,p.answer].map(driveId).filter(Boolean);
+ if(mcp)for(const id of [...new Set(want)]){try{await mcp.callTool('Google Drive','trash_file',{fileId:id},{cache:false});n++}catch(e){}}
+ if(view==='inventory'||view==='mark')rerender2();else setTab(tab);
+ if(n<want.length)await confirmBox('Paper deleted',`${n} of ${want.length} PDF${want.length>1?'s were':' was'} moved to the Drive bin. The rest stay in Drive: remove them there if you want.`,'');
+}
 
 /* ---------- inventory ---------- */
 function inventory(){
@@ -496,7 +515,7 @@ function topicRow(t){
  ${PP.map((p,ix)=>{const k=paperKind(p,t.code),sb=subFor(p.id),la=attempts.filter(a=>a.pack===p.id).sort((a,b)=>b.t-a.t)[0];return`${k==='Practice exam'&&(ix===0||paperKind(PP[ix-1],t.code)!=='Practice exam')?'<div class="lab" style="padding:10px 12px 0;margin:0">Practice exams (mixed topics)</div>':''}<div class="pp"><div class="ph"><span class="tag ${k==='Practice paper'?'rn':k.startsWith('Check')?'Unconf':k.startsWith('Fix')?'Building':'r2'}">${esc(k)}</span>${pState(p)}<b>${esc(p.title)}</b></div>
   <div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}added ${esc(p.added)}${la?` · last mark ${Math.round(pct(la)*100)}% on ${esc(dstr(la.t))}`:' · not marked yet'}</div>
   <div class="links"><a class="q" href="${url(p.practice)}" target="_blank" rel="noopener" data-start="${esc(p.id)}">Start: questions</a><a href="${url(p.answer)}" target="_blank" rel="noopener">Answers (after you finish)</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div>
-  <div class="row" style="margin:6px 0 0">${(prog.started||{})[p.id]?`<button class="btn inl alt" data-fin="${esc(p.id)}">I've finished</button>`:''}<button class="btn inl" data-sub="${esc(p.id)}">Hand in my work</button></div>${sb.slice(0,3).map(subLine).join('')}</div>`}).join('')}</details>
+  <div class="row" style="margin:6px 0 0"><button class="chip sm par" data-delpack="${esc(p.id)}">Delete paper</button>${(prog.started||{})[p.id]?`<button class="btn inl alt" data-fin="${esc(p.id)}">I've finished</button>`:''}<button class="btn inl" data-sub="${esc(p.id)}">Hand in my work</button></div>${sb.slice(0,3).map(subLine).join('')}</div>`}).join('')}</details>
  ${ps.map(p=>{const d=decks.find(x=>x.id===p.deck),n=d?d.cards.length:0,st=d?deckStats(d):null;
   return `<div class="pk"><div><b>${esc(p.title)}</b><div class="mt">${p.questions?`${+p.questions} questions · ${+p.marks} marks · `:''}${p.size==='compact'?'Compact':'Full'} pack · ${esc(p.source)} · added ${esc(p.added)}</div>
   ${st?`<div class="mt">${n} cards · ${st.p}% mastered · ${st.wk} weak</div><div class="bar"><i style="width:${st.p}%"></i></div>`:''}</div>
@@ -506,7 +525,7 @@ function topicRow(t){
 
 function bookPages(code){if(window.hubInfo)return[];const out=[],seen=new Set();for(const m of mats){const r=m.result&&m.result.pages_by_topic;const L=r&&Array.isArray(r[code])?r[code]:[];for(const x of L){const id=String(x&&x.id||'');if(!/^[A-Za-z0-9_-]{6,80}$/.test(id)||seen.has(id))continue;seen.add(id);out.push({id,p:+x.p||0,t:String(x.t||'').slice(0,60),src:m.title})}}return out.sort((a,b)=>(a.p||999)-(b.p||999))}
 const bookBox=code=>{const B=bookPages(code);if(!B.length)return'';return`<details class="papers"><summary><span>Book pages (${B.length})</span><span class="mt">your photos of the matching pages in the book</span></summary><div class="bp">${B.map(b=>`<a href="/_blob/${esc(b.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(b.id)}" alt="Book page ${b.p||''}" loading="lazy"><span>${b.p?'p. '+b.p+' · ':''}${esc(b.t)}</span></a>`).join('')}</div></details>`};
-const reportBox=code=>{const R=reportsFor(code);if(!R.length)return'';return`<details class="papers" data-k="rp:${esc(code)}"><summary><span>Revision notes (${R.length})</span><span class="mt">read these: key points, keyword chains and diagrams. No questions inside.</span></summary>${R.map(p=>`<div class="pp notes"><div class="ph"><span class="tag Strong">Revision notes</span><b>${esc(p.title)}</b></div><div class="mt">added ${esc(p.added)}</div><div class="links"><a href="${url(p.practice)}" target="_blank" rel="noopener">Read the notes</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}</div></div>`).join('')}</details>`};
+const reportBox=code=>{const R=reportsFor(code);if(!R.length)return'';return`<details class="papers" data-k="rp:${esc(code)}"><summary><span>Revision notes (${R.length})</span><span class="mt">read these: key points, keyword chains and diagrams. No questions inside.</span></summary>${R.map(p=>`<div class="pp notes"><div class="ph"><span class="tag Strong">Revision notes</span><b>${esc(p.title)}</b></div><div class="mt">added ${esc(p.added)}</div><div class="links"><a href="${url(p.practice)}" target="_blank" rel="noopener">Read the notes</a>${p.folder?`<a href="${url(p.folder)}">Folder</a>`:''}<button class="chip sm par" data-delpack="${esc(p.id)}">Delete</button></div></div>`).join('')}</details>`};
 function askBuild(what){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
  const can=!!mcp&&!window.hubInfo;
  ov.innerHTML=`<div class="mbox"><h3>${esc(what)}</h3><p class="mt">${can?'Build it now and it is usually ready in 20 to 40 minutes, or leave it for tonight\'s 8:40 pm run.':'It will be built in tonight\'s 8:40 pm run. (Build now works in the claude.ai hub.)'}</p>${can?'<button class="btn" data-a="now">Build now</button>':''}<button class="btn alt" data-a="tonight">Build tonight</button><button class="btn alt" data-a="">Cancel</button></div>`;
