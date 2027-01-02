@@ -54,7 +54,7 @@ h3{font-size:18px;font-weight:700}
 .chopts{display:flex;flex-direction:column;gap:6px;margin-top:6px}.chop{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer}
 .chop input{margin-top:4px;width:18px;height:18px;flex:none}.chop.ok{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,var(--card))}.chop.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
 .chres{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.chres details summary{cursor:pointer;font-weight:700;color:var(--sky);min-height:36px;display:flex;align-items:center}
-body.kid .par,body.kid .jumprow{display:none!important}
+body.kid .par,body.kid [data-req],body.kid #rnow,body.kid [data-del],body.kid #delsub,body.kid #chk{display:none!important}
 .chip.lock{margin-left:auto;border-style:dashed}.chip.lock[aria-pressed="true"]{background:var(--sunbg);color:var(--sun);border-color:var(--sun);border-style:solid}
 .sess.on{border-color:var(--leaf)}.big-t{font:800 40px "Baloo 2",sans-serif;margin:2px 0 4px;font-variant-numeric:tabular-nums}.big-t small{font-size:16px;color:var(--mut)}
 .nextup{border:2px solid var(--leaf)}.nextup .nt{font:800 20px "Baloo 2",sans-serif;margin:6px 0 2px;line-height:1.25}.nextup .m{margin-bottom:10px}.kp.small{padding:10px 12px}
@@ -72,7 +72,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 <div><h1>PSLE Mastery Hub</h1><p class="sub" style="margin:2px 0 0">Every Math, Science and English topic, its practice pack, flashcards, marks and mastery rating in one place.</p></div>
 </header>
 <nav class="tabs" aria-label="Sections">
-<button class="chip" data-tab="today">Today</button><button class="chip" data-tab="inventory">Papers</button><button class="chip" data-tab="practise">Cards</button><button class="chip" data-tab="mark">Hand in &amp; marks</button><button class="chip par" data-tab="progress">Progress</button><button class="chip lock" id="plock" aria-pressed="false">Parent</button>
+<button class="chip" data-tab="today">Today</button><button class="chip" data-tab="progress">Progress</button><button class="chip" data-tab="inventory">Papers</button><button class="chip" data-tab="practise">Cards</button><button class="chip" data-tab="mark">Hand in &amp; marks</button><button class="chip lock" id="plock" aria-pressed="false">Parent</button>
 </nav>
 <style>
 .topic{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 8px}
@@ -259,7 +259,7 @@ const packsFor=code=>Object.values(packs).filter(p=>p.code===code&&p.type!=='rep
 /* ---------- shell ---------- */
 function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));try{history.replaceState(null,'','#'+t)}catch(e){}
  clearInterval(timer);clearInterval(tick);
- lockIfIdle();if(t==='progress'&&!parentOn){t='today';tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t))}
+ lockIfIdle();
  ({today:todayView,inventory,practise:home,mark:()=>markStart(null),progress})[t]()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 const subjChips=(cur,id)=>`<div class="row" id="${id}">${['All',...SUBJ].map(s=>`<button class="chip sm" data-s="${s}" aria-pressed="${cur===s}">${s}</button>`).join('')}</div>`;
@@ -290,7 +290,7 @@ function pinModal(mode,check){return new Promise(res=>{const ov=document.createE
  ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)b.dataset.a==='ok'?ok():done(null);else if(e.target===ov)done(null)});
  ov.addEventListener('keydown',e=>{if(e.key==='Enter')ok();if(e.key==='Escape')done(null)})})}
 async function newPin(v){const salt=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('');prog.pin={h:await sha(salt+v),s:salt,at:Date.now()};await psave()}
-async function parentBtn(){if(parentOn){parentOn=false;applyMode();if(tab==='progress')setTab('today');return}
+async function parentBtn(){if(parentOn){parentOn=false;applyMode();setTab(tab);return}
  const p=pinInfo();
  if(!p){const v=await pinModal('set');if(!v)return;await newPin(v)}
  else{const v=await pinModal('enter',async v=>(await sha(p.s+v))===p.h);if(!v)return}
@@ -422,6 +422,24 @@ function p1Boot(){
   if(e.target.closest('#chpin'))changePin();
   if(parentOn)parentT=Date.now()});
 }
+/* marked work is saved to his progress as soon as Claude's marking arrives, so gaps and ratings update at once */
+let asTimer=null,asBusy=false;
+function autoSaveSoon(){clearTimeout(asTimer);asTimer=setTimeout(autoSave,1500)}
+function reviewAttempt(x,r){const p=x.pack&&packs[x.pack],rr=Array.isArray(r.rows)?r.rows:[],cf=q=>['sure','unsure','guess'].includes(q.conf)?q.conf:'';let rows,got,max;
+ if(x.pack&&!p)return null;
+ if(p&&p.key&&p.key.length){rows=rr.filter(q=>q&&q.n!=null&&+q.m>0).map(q=>{const m=+q.m,g=Math.max(0,Math.min(m,+q.g||0));return{n:String(q.n),kp:String(q.kp||''),m,g,e:g<m&&ERR[q.e]?q.e:'',c:cf(q)}});if(!rows.length)return null;got=rows.reduce((s,q)=>s+q.g,0);max=rows.reduce((s,q)=>s+q.m,0)}
+ else{const lost={},ec={},by=p?'kp':'code';rr.forEach(q=>{const l=Math.max(0,(+q.m||0)-(+q.g||0)),k=q&&q[by];if(l>0&&k){lost[k]=(lost[k]||0)+l;if(ERR[q.e])ec[k]=q.e}});
+  rows=Object.keys(lost).map(k=>p?{kp:k,code:p.code,lost:lost[k],e:ec[k]||''}:{code:k,lost:lost[k],e:ec[k]||''});got=+r.got||0;max=+r.max||0}
+ if(!(max>0))return null;const ms=p?taskMs(p.id):0;
+ return{id:'att-'+x.id,t:x.at||Date.now(),saved:Date.now(),auto:true,pack:p?p.id:null,title:p?p.title:String(x.title||'School paper').slice(0,120),subject:p?p.subject:(x.subject||'Science'),got,max,mins:ms?Math.round(ms/60e3):null,rows,sub:x.id}}
+function recheckFrom(a){const dk=a.pack&&packs[a.pack]?.deck,dd=dk&&decks.find(d=>d.id===dk);if(!dd||!dd.kps||!a.rows.length||a.rows[0].n==null)return;prog.recheck=prog.recheck||{};const now=Date.now();
+ for(const r of a.rows){if(!dd.kps[r.kp])continue;const key=dd.id+'|'+r.kp,ok=r.g>=r.m&&(r.c==='unsure'||r.c==='guess'),bad=r.g<r.m&&r.c==='sure';if((ok||bad)&&!prog.recheck[key])prog.recheck[key]={due:now+(bad?2:3)*DAY,from:'paper:'+r.n,why:bad?'sure-wrong':'unsure'}}}
+async function autoSave(){if(asBusy||!db||!uid||!progRef)return;asBusy=true;let n=0;
+ try{for(const x of subs){const r=reviews[x.id];if(!r||savedSub(x.id))continue;const a=reviewAttempt(x,r);if(!a)continue;
+   await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);recheckFrom(a);n++}
+  if(n){Object.keys(MEMO).forEach(k=>delete MEMO[k]);try{await progRef.set(prog)}catch(e){}dsQueue();try{await writeReport()}catch(e){}
+   if(!M){if(view==='today')todayView();else if(view==='progress')progress();else if(view==='inventory'||view==='mark')rerender2()}}}
+ catch(e){}asBusy=false}
 
 /* ---------- inventory ---------- */
 function inventory(){
@@ -617,7 +635,7 @@ function openReview(id){
   ${Array.isArray(r.next)&&r.next.length?`<h3 style="margin-top:14px">Do next</h3><ul>${r.next.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
   <h3 style="margin-top:14px">Marks lost</h3>${rows.filter(q=>+q.g<+q.m).length?'':'<p class="note">None. Full marks!</p>'}
   ${rows.filter(q=>+q.g<+q.m).map(q=>{const lost=+q.g<+q.m;return `<div class="rv ${lost?'lost':''}"><div class="row" style="margin:0;justify-content:space-between"><span><b>${esc(q.n)}</b> · ${esc(kpName(q.kp))}</span><span><b>${+q.g}/${+q.m}</b>${lost&&q.e&&ERR[q.e]?` <span class="tag Gap">${esc(q.e)} ${esc(ERR[q.e])}</span>`:''}</span></div>${q.ans?`<p class="note"><b>He wrote:</b> ${esc(q.ans)}</p>`:''}${q.conf==='sure'?'<p class="mis" style="display:inline-block">He was sure: an idea to re-learn, not a slip</p>':''}${q.note?`<p class="note">${esc(q.note)}</p>`:''}</div>`}).join('')}${rows.filter(q=>+q.g>=+q.m&&(q.conf==='unsure'||q.conf==='guess')).length?`<h3 style="margin-top:14px">Right, but not sure</h3><p class="hint" style="margin:2px 0 8px">He ticked Not sure or Guessed. These ideas are re-checked with new questions before they count as mastered.</p>${rows.filter(q=>+q.g>=+q.m&&(q.conf==='unsure'||q.conf==='guess')).map(q=>`<div class="rv"><b>${esc(q.n)}</b> · ${esc(kpName(q.kp))} · ${q.conf==='guess'?'Guessed':'Not sure'}${q.note?`<p class="note">${esc(q.note)}</p>`:''}</div>`).join('')}`:''}${rows.some(q=>+q.g>=+q.m)?`<p class="note" style="margin:6px 0 0"><b>Full marks:</b> ${rows.filter(q=>+q.g>=+q.m).map(q=>esc(q.n)).join(', ')}</p>`:''}
-  ${savedSub(id)?'<p class="ok">These marks are saved in his progress.</p>':'<button class="btn" id="chk">Check and save these marks</button><p class="hint">You can change any mark before it is saved to his ratings.</p>'}`
+  ${savedSub(id)?'<p class="ok">These marks are saved in Progress.</p><button class="chip" id="chk">Change these marks (parent)</button>':'<p class="hint">Saving these marks to Progress…</p>'}`
  :'<div class="kp"><b>Waiting for Claude</b><p class="note">Ask Claude in the chat to mark the new submissions. The feedback will appear here.</p></div>'}
  <h3 style="margin-top:14px">His pages</h3><div class="shots">${x.pages.map((a,i)=>`<a class="shot" href="https://drive.google.com/file/d/${esc(a)}/view" target="_blank" rel="noopener">${x.kinds[i]==='pdf'?`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding-top:20px;font:700 22px 'Baloo 2';color:var(--sky)">PDF</div>`:`<img data-drive="${esc(a)}" alt="Page ${i+1}" loading="lazy">`}<b>${i+1}</b></a>`).join('')}</div>
  ${!r?`<button class="chip" id="delsub" style="margin-top:6px">Delete this submission</button><div class="hint" id="dsm"></div>`:''}
@@ -647,7 +665,7 @@ function markStart(which){
  const list=Object.values(packs).sort((a,b)=>(a.subject+a.code).localeCompare(b.subject+b.code));
  if(!which){
   M=null;
-  app.innerHTML=`<h2>Submitted work</h2>${subs.length?`<p class="hint">Photos he sent. Claude marks them; open one to see the feedback and save the marks.</p>${subs.slice(0,12).map(x=>`<div style="margin:0 0 6px"><div class="mt" style="font-size:13px;color:var(--mut);margin:0 0 2px">${x.code?esc(x.code)+' · ':''}${esc(x.title)}</div>${subLine(x)}</div>`).join('')}`:'<p class="hint">Nothing submitted yet. Open a topic in the Inventory and tap “Submit my work”.</p>'}
+  app.innerHTML=`<h2>Hand in &amp; marks</h2>${subs.length?`<p class="hint">Work you handed in. Claude marks it, and the marks go into Progress by themselves. Open one to see what to fix.</p>${subs.slice(0,12).map(x=>`<div style="margin:0 0 6px"><div class="mt" style="font-size:13px;color:var(--mut);margin:0 0 2px">${x.code?esc(x.code)+' · ':''}${esc(x.title)}</div>${subLine(x)}</div>`).join('')}`:'<p class="hint">Nothing submitted yet. Open a topic in Papers and tap “Hand in my work”.</p>'}
   <div style="height:14px"></div>
   <div class="kp"><div class="lab">Error codes</div>${Object.entries(ERR).map(([k,v])=>`<div class="m"><b>${k}</b> ${v}${{C:': misunderstood the idea',K:': did not know a fact or word',A:': knew it, could not use it in a new set-up',R:': misread the question',M:': careless slip',T:': ran out of time or weak answer structure'}[k]}</div>`).join('')}</div>`;
   app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(b.dataset.rev));return;
@@ -717,9 +735,9 @@ async function saveMark(){
   rows=M.rows.filter(r=>r.lost>0&&(M.mode==='kp'||r.code)).map(r=>M.mode==='kp'?{kp:r.kp,code:packs[M.pack].code,lost:r.lost,e:r.e||''}:{code:r.code,lost:r.lost,e:r.e||''});
  }
  const t=M.date?new Date(M.date+'T12:00:00').getTime():Date.now();
- const a={id:'att-'+Date.now(),t,saved:Date.now(),pack:M.pack,title:M.mode==='ext'?String(M.title).slice(0,120):packs[M.pack].title,subject:M.mode==='ext'?M.subject:packs[M.pack].subject,got,max,mins:parseFloat(M.mins)||null,rows};if(M.sub)a.sub=M.sub;
+ const a={id:M.sub?'att-'+M.sub:'att-'+Date.now(),t,saved:Date.now(),pack:M.pack,title:M.mode==='ext'?String(M.title).slice(0,120):packs[M.pack].title,subject:M.mode==='ext'?M.subject:packs[M.pack].subject,got,max,mins:parseFloat(M.mins)||null,rows};if(M.sub)a.sub=M.sub;
  const btn=document.getElementById('save');btn.disabled=true;btn.textContent='Saving…';
- try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts.push(a);dsQueue();
+ try{await db.collection('data/users/'+uid).doc(a.id).set(a);attempts=attempts.filter(x=>x.id!==a.id);attempts.push(a);Object.keys(MEMO).forEach(k=>delete MEMO[k]);dsQueue();
   const dk=M.pack&&packs[M.pack]?.deck,dd=dk&&decks.find(d=>d.id===dk);
   if(dd&&M.mode==='question'){prog.recheck=prog.recheck||{};const now=Date.now();let ch=false;
    for(const r of rows){if(!dd.kps[r.kp])continue;const key=dd.id+'|'+r.kp;const shakyOk=r.g>=r.m&&(r.c==='unsure'||r.c==='guess'),sureBad=r.g<r.m&&r.c==='sure';
@@ -787,11 +805,12 @@ function kpState(code){
    e=e.concat(ev.filter(x=>fks.has(x.kp)&&x.t>t0).map(x=>({...x,foreign:true}))).sort((a,b)=>a.t-b.t)} /* mock gaps clear through drills, rounds and papers on the KPs those questions test */
   for(const x of e){
    if(x.foreign){if(x.got<x.max)clean=[];else if(x.max>0&&(x.kind!=='drill'||x.max>=drillNeed(code,x.kp))){const lc=clean[clean.length-1];if(lc&&lc.foreign&&dstr(lc.t)===dstr(x.t)){if(lc.kind==='drill')clean[clean.length-1]=x;continue}clean.push(x);if(Object.keys(open).length&&clean.length>=2&&clean[clean.length-1].t-clean[0].t>=7*DAY&&clean.some(c=>c.kind!=='drill')){for(const key of Object.keys(open)){open[key].closed=x.t;closed.push(open[key]);delete open[key]}clean=[]}}continue}
-   if(x.got<x.max){for(const l of x.lost){const g=open[l.e]=open[l.e]||{code,kp:k,name:info.name,e:l.e,opened:x.t,items:[],sure:false,reopened:closed.some(c=>c.e===l.e)};g.items.push({...l,t:x.t,att:x.att,sub:x.sub,title:x.title,kind:x.kind});if(l.c==='sure')g.sure=true}clean=[]}
-   else if(x.max>0&&(x.kind!=='drill'||x.max>=drillNeed(code,k))){clean.push(x);
+   if(x.got<x.max){const Ls=new Set(x.lost.map(l=>l.e||'?'));for(const [key,g] of Object.entries(open)){if(Ls.has(key||'?')||Ls.has('?'))g.cl=[];else if(x.kind!=='drill'){(g.cl=g.cl||[]).push(x);if(g.cl.length>=2&&g.cl[g.cl.length-1].t-g.cl[0].t>=7*DAY){g.closed=x.t;closed.push(g);delete open[key]}}} /* a retest that no longer shows this kind of mistake counts as fixing it once */
+    for(const l of x.lost){const g=open[l.e]=open[l.e]||{code,kp:k,name:info.name,e:l.e,opened:x.t,items:[],sure:false,reopened:closed.some(c=>c.e===l.e)};g.items.push({...l,t:x.t,att:x.att,sub:x.sub,title:x.title,kind:x.kind});if(l.c==='sure')g.sure=true}clean=[]}
+   else if(x.max>0&&(x.kind!=='drill'||x.max>=drillNeed(code,k))){clean.push(x);for(const [key,g] of Object.entries(open)){(g.cl=g.cl||[]).push(x);if(g.cl.length>=2&&g.cl[g.cl.length-1].t-g.cl[0].t>=7*DAY&&g.cl.some(c=>c.kind!=='drill')){g.closed=x.t;closed.push(g);delete open[key]}}
     if(Object.keys(open).length&&clean.length>=2&&clean[clean.length-1].t-clean[0].t>=7*DAY&&clean.some(c=>c.kind!=='drill')){for(const key of Object.keys(open)){open[key].closed=x.t;closed.push(open[key]);delete open[key]}clean=[]}}
   }
-  const og=Object.values(open);og.forEach(g=>{g.fks=[...new Set(g.items.map(i=>i.fk).filter(Boolean))];g.clean=clean.length;g.cleanPaper=clean.some(c=>c.kind!=='drill');g.lastClean=clean.length?clean[clean.length-1]:null});
+  const og=Object.values(open);og.forEach(g=>{g.fks=[...new Set(g.items.map(i=>i.fk).filter(Boolean))];const gc=g.cl||[];g.clean=Math.max(clean.length,gc.length);g.cleanPaper=clean.some(c=>c.kind!=='drill')||gc.some(c=>c.kind!=='drill');g.lastClean=clean.length?clean[clean.length-1]:gc.length?gc[gc.length-1]:null});
   og.forEach(g=>{const after=e.filter(x=>x.t>g.opened).length;g.step=after;g.due=after<RETEST.length?g.opened+RETEST[after]*DAY:(e[e.length-1].t+7*DAY);g.lost=g.items.reduce((s,i)=>s+i.lost,0);g.pri=g.lost*(EW[g.e]||2)*(g.sure?1.5:1)});
   const hi=e.filter(x=>x.max&&x.got/x.max>=0.85&&(x.kind!=='drill'||x.max>=drillNeed(code,k))),last=e[e.length-1],ck=cardKp(code,k);
   let status;
@@ -875,14 +894,14 @@ function progress(){
   return`<details class="topic pt" data-k="pt:${esc(t.code)}"><summary><span class="code">${esc(t.code)}</span><span class="nm"><b>${esc(t.name)}</b><span class="mt">${esc(o.x.why)}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:c[k],c:COL[k]})),L.length)}</span>${rTag(o.x)}</summary>
   <div class="pk">${paperSum(t.code)}<div class="lab" style="margin-top:10px">Knowledge points</div>${L.filter(k=>!k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}${L.some(k=>k.mock)?`<div class="lab" style="margin-top:10px">Mock papers <span class="mt">this topic\'s questions in mixed mock papers</span></div>${L.filter(k=>k.mock).map(k=>`<div class="kpl"><span class="tag ${KPST[k.status]}">${KPLB[k.status]}</span><span>${esc(k.name)}<span class="mt">${k.w} mark${k.w>1?'s':''}${k.last!=null?` · latest ${k.last}%`:''}${k.cards.tried?` · cards ${Math.round(k.cards.acc*100)}%`:''}${k.open.length?` · gaps ${k.open.map(g=>g.e).join(', ')}`:''}</span></span></div>`).join('')}`:''}
   ${S.open.length?`<div class="lab" style="margin-top:10px">Open gaps (${S.open.length})</div><ul class="gl">${S.open.sort((a,b)=>b.pri-a.pri).map(gapItem).join('')}</ul>`:''}
-  ${(()=>{const R=retestPlan(t.code),kind=R.due.length?'retest':S.open.length?'gapfix':'';if(!kind&&!R.wait.length)return '';const lbl=kind==='retest'?'retest round':'gap-fix round';
+  ${(()=>{const R=retestPlan(t.code),kind=R.due.length?'retest':S.open.length?'gapfix':'';if(!kind&&!R.wait.length)return '';const lbl=kind==='retest'?'check-up':'fix-it sheet';
    return`<div class="row" style="margin:8px 0 0">${drillN?`<button class="btn inl" data-drill="${esc(t.code)}">Drill gap cards (${Math.min(24,gk.reduce((n,k)=>n+Math.min(3,deckCards.filter(c=>c.k===k).length),0))})</button>`:''}${req&&req.status==='open'?`<span class="tag Building">${req.type==='retest'?'Retest':'Gap-fix'} round requested ${esc(dstr(req.at))}</span>`:kind?`<button class="btn inl alt" data-req="${esc(t.code)}" data-kind="${kind}">Request ${lbl}</button>`:''}</div>
-   <div class="hint">${kind==='retest'?`Retest round: fresh questions on ${R.due.length} Strong KP${R.due.length>1?'s':''} to confirm${S.open.length?` and ${S.open.length} open gap${S.open.length>1?'s':''} to fix`:''}.`:kind==='gapfix'?'Gap-fix round: fresh questions on the open gaps only.':''}${R.wait.length?` ${R.wait.length} Strong KP${R.wait.length>1?'s':''} can be retested from ${esc(dstr(R.from))}.`:''}</div><div class="hint" id="rq-${esc(t.code)}"></div>`})()}
-  ${(()=>{const R=reportsFor(t.code);return R.length?`<div class="m">Latest gap report: <a href="${url(R[0].practice)}">${esc(R[0].title)}</a></div>`:''})()}
+   <div class="hint">${kind==='retest'?`Check-up: fresh questions on ${R.due.length} Strong KP${R.due.length>1?'s':''} to confirm${S.open.length?` and ${S.open.length} open gap${S.open.length>1?'s':''} to fix`:''}.`:kind==='gapfix'?'Fix-it sheet: fresh questions on the open gaps only.':''}${R.wait.length?` ${R.wait.length} Strong KP${R.wait.length>1?'s':''} can be retested from ${esc(dstr(R.from))}.`:''}</div><div class="hint" id="rq-${esc(t.code)}"></div>`})()}
+  ${(()=>{const R=reportsFor(t.code);return R.length?`<div class="m">Latest revision notes: <a href="${url(R[0].practice)}">${esc(R[0].title)}</a></div>`:''})()}
   ${req&&req.status==='built'&&packs[req.pack]?`<div class="m">Round ready: <b>${esc(packs[req.pack].title)}</b> (in the Inventory tab)</div>`:''}
-  <div class="lab" style="margin-top:10px">Attempts (${att.length})</div>${att.length?`<table class="hist"><tr><th>Date</th><th>Type</th><th class="n">Score</th><th class="n">%</th></tr>${att.map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${packs[a.pack]&&packs[a.pack].code!==t.code?'Mock paper':attKind(a)==='round'?(packs[a.pack]&&packs[a.pack].type==='retest'?'Retest round':'Gap-fix round'):(a.ch?'Challenge':{paper:'Paper',drill:'Card drill'}[attKind(a)])}</td>${(()=>{const mp=packs[a.pack]&&packs[a.pack].code!==t.code?packs[a.pack]:null;let g=+a.got,m=+a.max;if(mp){g=0;m=0;for(const r of a.rows||[])if(mockKp(mp,r.kp,t.code)){g+=+r.g||0;m+=+r.m||0}}return`<td class="n">${g}/${m}</td><td class="n">${m?Math.round(g/m*100):0}</td>`})()}</tr>`).join('')}</table>`:'<p class="hint">No attempts yet.</p>'}</div></details>`};
+  <div class="lab" style="margin-top:10px">Attempts (${att.length})</div>${att.length?`<table class="hist"><tr><th>Date</th><th>Type</th><th class="n">Score</th><th class="n">%</th></tr>${att.map(a=>`<tr><td>${esc(dstr(a.t))}</td><td>${packs[a.pack]&&packs[a.pack].code!==t.code?'Mock paper':attKind(a)==='round'?(packs[a.pack]&&packs[a.pack].type==='retest'?'Check-up':'Fix-it sheet'):(a.ch?'Challenge':{paper:'Paper',drill:'Card drill'}[attKind(a)])}</td>${(()=>{const mp=packs[a.pack]&&packs[a.pack].code!==t.code?packs[a.pack]:null;let g=+a.got,m=+a.max;if(mp){g=0;m=0;for(const r of a.rows||[])if(mockKp(mp,r.kp,t.code)){g+=+r.g||0;m+=+r.m||0}}return`<td class="n">${g}/${m}</td><td class="n">${m?Math.round(g/m*100):0}</td>`})()}</tr>`).join('')}</table>`:'<p class="hint">No attempts yet.</p>'}</div></details>`};
  app.innerHTML=`${timeReport()}${subjChips(psubj,'psub')}
- <div class="kp today"><div class="lab">Today</div>${dueNow.length?`<div class="m"><b>${dueNow.length} retest${dueNow.length>1?'s':''} due</b></div><ul class="gl">${dueNow.slice(0,4).map(g=>`<li><span class="code">${esc(g.code)}</span> ${esc(g.name)} · ${esc(g.e)} ${esc(ERR[g.e]||'')}</li>`).join('')}</ul>`:'<div class="m">No retests due today.</div>'}
+ <div class="kp today"><div class="lab">Due now</div>${dueNow.length?`<div class="m"><b>${dueNow.length} check-up${dueNow.length>1?'s':''} due</b></div><ul class="gl">${dueNow.slice(0,4).map(g=>`<li><span class="code">${esc(g.code)}</span> ${esc(g.name)} · ${esc(g.e)} ${esc(ERR[g.e]||'')}</li>`).join('')}</ul>`:'<div class="m">No retests due today.</div>'}
  ${nextFix?`<div class="m" style="margin-top:6px">Next best fix: <b>${esc(nextFix.code)} ${esc(nextFix.name)}</b> (${esc(ERR[nextFix.e]||nextFix.e)} gap, ${nextFix.lost} mark${nextFix.lost>1?'s':''} at stake)</div>`:''}</div>
  <h2>Overview</h2>${subjs.map(subjBlock).join('')}
  <div class="kp"><div class="lab">c. Gaps by type <span class="mt">open · closed</span></div>
@@ -896,7 +915,7 @@ function progress(){
  <dt><span class="tag New">Not assessed</span></dt><dd>No marked paper and fewer than 3 cards tried yet.</dd>
  <dt><span class="tag Gap">Gap</span></dt><dd>Marks lost on it and not fixed yet (no clean result since the mistake), or cards answered under 60% right.</dd>
  <dt><span class="tag Building">Building</span></dt><dd>Has evidence and no open gap, but the latest result is under 85% (or it is only from cards).</dd>
- <dt><span class="tag Unconf">Strong (unconfirmed)</span></dt><dd>Either 85% or more on a paper or round, but only once so far; or a gap fixed on the spot by a clean card drill (3+ cards, all right) or a clean gap-fix round. Needs a clean result again at least 7 days later, with one of the results on paper, to become Secure and close the gap.</dd>
+ <dt><span class="tag Unconf">Strong (unconfirmed)</span></dt><dd>Either 85% or more on a paper or round, but only once so far; or a gap fixed on the spot by a clean card drill (3+ cards, all right) or a clean fix-it sheet. Needs a clean result again at least 7 days later, with one of the results on paper, to become Secure and close the gap.</dd>
  <dt><span class="tag Strong">Secure</span></dt><dd>Latest result 85%+ and two 85%+ results at least 7 days apart: it has stuck.</dd></dl>
  <div class="lab" style="margin-top:12px">Topic rating</div><dl style="margin:0">
  <dt><span class="tag rn">Not rated</span></dt><dd>No evidence on any of its knowledge points yet.</dd>
@@ -906,13 +925,13 @@ function progress(){
  <dt><span class="tag r3">3 · Exam-ready</span></dt><dd>Every knowledge point Secure.</dd></dl>
  <div class="lab" style="margin-top:12px">Gaps</div><dl style="margin:0">
  <dt>Open</dt><dd>A knowledge point plus an error type (C concept, K knowledge, A application, R reading, M slip, T time/technique). Retests fall due 1, 3, 7 and 14 days after it opened.</dd>
- <dt>Due now</dt><dd>Its next retest date has arrived: drill the cards or do the gap-fix round.</dd>
+ <dt>Due now</dt><dd>Its next retest date has arrived: drill the cards or do the fix-it sheet.</dd>
  <dt>Sure but wrong</dt><dd>He ticked "Sure" but got it wrong: ranked higher, because it is a hidden misconception.</dd>
  <dt>Reopened</dt><dd>It had been closed, but a later attempt missed it again.</dd>
- <dt>Fixed, then closed</dt><dd>Drills and gap-fix rounds can be done any time: the first clean one turns the knowledge point Strong (unconfirmed) straight away. The gap closes for good after two clean retests at least 7 days apart, at least one on paper (a retest round is the usual final check). A card drill counts as clean with 3+ cards on that knowledge point, all right.</dd></dl>
+ <dt>Fixed, then closed</dt><dd>Drills and fix-it sheets can be done any time: the first clean one turns the knowledge point Strong (unconfirmed) straight away. The gap closes for good after two clean retests at least 7 days apart, at least one on paper (a check-up is the usual final check). A card drill counts as clean with 3+ cards on that knowledge point, all right.</dd></dl>
  <div class="lab" style="margin-top:12px">Practice rounds</div><dl style="margin:0">
- <dt>Gap-fix round</dt><dd>A short fresh paper on the open gaps only. Requested from the topic; built overnight.</dd>
- <dt>Retest round</dt><dd>Offered 7 days after a Strong (unconfirmed) result: fresh questions on those knowledge points plus any open gaps. 85%+ again turns them Secure and counts as a clean retest for the gaps.</dd></dl></details>
+ <dt>Fix-it sheet</dt><dd>A short fresh paper on the open gaps only. Requested from the topic; built overnight.</dd>
+ <dt>Check-up</dt><dd>Offered 7 days after a Strong (unconfirmed) result: fresh questions on those knowledge points plus any open gaps. 85%+ again turns them Secure and counts as a clean retest for the gaps.</dd></dl></details>
  ${subjs.map(s=>{const A=ST.filter(o=>o.t.subject===s);return`<h2>${s}</h2>`+catGroups(s,A.map(o=>o.t)).map(c=>{const G=c.items.map(t=>A.find(o=>o.t===t)),on=G.filter(o=>o.x.r!=null),off=G.filter(o=>o.x.r==null),cc={Secure:0,Strong:0,Building:0,Gap:0,New:0};G.forEach(o=>Object.values(o.s.kps).forEach(k=>{if(!k.mock)cc[k.status]++}));const tot=Object.values(cc).reduce((a,b)=>a+b,0),og=G.reduce((n,o)=>n+o.s.open.length,0);
   return`<details class="cat"${on.length?' open':''}><summary><span class="cn">${esc(c.name)}</span><span class="cm">${on.length}/${G.length} assessed${og?` · <b style="color:var(--bad)">${og} open gap${og>1?'s':''}</b>`:''}</span>${stackBar(['Secure','Strong','Building','Gap','New'].map(k=>({l:KPLB[k],v:cc[k],c:COL[k]})),tot)}</summary>${on.map(tRow).join('')}${off.length?(on.length?`<details class="kp sub2"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0">Not started yet (${off.length})</summary>${off.map(tRow).join('')}</details>`:off.map(tRow).join('')):''}</details>`}).join('')}).join('')}
  <details class="kp"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center">All attempts (${attempts.length})</summary>
@@ -1280,13 +1299,13 @@ async function boot(){
  }
  sample=await claude.use('sample');
  try{assets=await claude.use('assets')}catch(e){assets=null}
- db.collection('submissions').onSnapshot(snap=>{subs=snap.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.pages)).map(x=>({id:String(x.id),pack:x.pack?String(x.pack):null,title:String(x.title||''),subject:String(x.subject||''),code:String(x.code||''),at:+x.at||0,pages:x.pages.map(String),kinds:Array.isArray(x.kinds)?x.kinds.map(String):[]})).sort((a,b)=>b.at-a.at);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
- db.collection('reviews').onSnapshot(snap=>{dsQueue(20000);reviews={};snap.docs.map(d=>d.data()).filter(x=>x&&x.sub).forEach(x=>reviews[String(x.sub)]=x);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
+ db.collection('submissions').onSnapshot(snap=>{autoSaveSoon();subs=snap.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.pages)).map(x=>({id:String(x.id),pack:x.pack?String(x.pack):null,title:String(x.title||''),subject:String(x.subject||''),code:String(x.code||''),at:+x.at||0,pages:x.pages.map(String),kinds:Array.isArray(x.kinds)?x.kinds.map(String):[]})).sort((a,b)=>b.at-a.at);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
+ db.collection('reviews').onSnapshot(snap=>{dsQueue(20000);autoSaveSoon();reviews={};snap.docs.map(d=>d.data()).filter(x=>x&&x.sub).forEach(x=>reviews[String(x.sub)]=x);if(['inventory','mark'].includes(view)&&!M)rerender2()},e=>{});
  db.collection('decks').onSnapshot(snap=>{dsQueue(20000);clearTimeout(to);rawDecks=snap.docs.map(d=>d.data()).filter(Boolean).map(clean).sort((a,b)=>a.order-b.order);buildDecks();if(!opt.decks.size)decks.forEach(d=>opt.decks.add(d.id));ready.decks=true;rerender()},e=>{clearTimeout(to);app.innerHTML='<p class="err" style="margin-top:20px">The hub could not be loaded.</p>'});
  db.collection('requests').onSnapshot(snap=>{dsQueue(20000);preq={};openRep=new Set(snap.docs.map(d=>d.data()).filter(x=>x&&x.type==='report'&&(x.status||'open')==='open').map(x=>String(x.code)));snap.docs.map(d=>d.data()).filter(x=>x&&x.code&&x.type!=='report'&&x.status!=='duplicate').sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(x=>preq[String(x.code)]={code:String(x.code),at:+x.at||0,status:String(x.status||'open'),type:x.type==='retest'?'retest':'gapfix',pack:x.pack_built?String(x.pack_built):null});if(view==='progress'){const st=snapUI();progress();restoreUI(st)}},e=>{});
  db.collection('materials').onSnapshot(snap=>{dsQueue(20000);mats=snap.docs.map(d=>d.data()).filter(x=>x&&x.id).map(x=>({id:String(x.id),subject:String(x.subject||''),code:String(x.code||''),type:String(x.type||''),title:String(x.title||''),pages:Array.isArray(x.pages)?x.pages:[],at:+x.at||0,status:String(x.status||'new'),result:x.result&&typeof x.result==='object'?x.result:null})).sort((a,b)=>b.at-a.at);if(view==='inventory'){const st=snapUI();inventory();restoreUI(st)}},e=>{});
  db.collection('summaries').onSnapshot(snap=>{dsQueue(20000);sums={};snap.docs.map(d=>cleanSum(d.data())).filter(Boolean).forEach(x=>sums[x.code]=x);rerender()},e=>{});
-db.collection('packs').onSnapshot(snap=>{dsQueue(20000);packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
+db.collection('packs').onSnapshot(snap=>{dsQueue(20000);autoSaveSoon();packs={};snap.docs.map(d=>cleanPack(d.data())).filter(Boolean).forEach(p=>packs[p.id]=p);ready.packs=true;rerender()},e=>{ready.packs=true;rerender()});
  db.collection('catalog').onSnapshot(snap=>{dsQueue(20000);const d=(snap.docs.map(x=>x.data()).find(x=>x&&Array.isArray(x.topics)))||null;catalog=d&&Array.isArray(d.topics)?{...d,topics:d.topics.filter(t=>t&&t.code).map(t=>({code:String(t.code),subject:String(t.subject||''),name:String(t.name||''),level:String(t.level||''),size:String(t.size||''),batch:+t.batch||0}))}:{topics:[]};ready.catalog=true;rerender()},e=>{catalog={topics:[]};ready.catalog=true;rerender()});
  dsBoot();p1Boot();
  document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#dsnow');if(t){t.disabled=true;driveSync(true)}});
