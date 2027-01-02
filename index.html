@@ -63,7 +63,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .links a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;color:var(--sky);font-weight:700;background:var(--card)}.links a.q{background:var(--leaf);color:#fff!important;border-color:var(--leaf)}.pp.notes{border-left:4px solid var(--sky);background:var(--skybg)}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}.wkd{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut)}.wkd b{font-size:12px;color:var(--ink);min-height:1.2em}
 .wkb{position:relative;width:100%;height:70px;background:var(--line);border-radius:6px;overflow:hidden}.wkb i{position:absolute;bottom:0;left:0;right:0;background:var(--sun)}.wkb i.ok{background:var(--leaf)}.wkb s{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.45}
-.btn.danger{background:var(--bad);color:#fff}.pinin{font-size:26px;letter-spacing:10px;width:150px;padding:8px 10px;margin:6px 8px 6px 0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.btn.danger{background:var(--bad);color:#fff}#subj,#psub,#dsub{position:sticky;top:0;z-index:30;background:var(--bg);margin-left:-4px;margin-right:-4px;padding:8px 4px;border-bottom:1px solid var(--line)}.pinin{font-size:26px;letter-spacing:10px;width:150px;padding:8px 10px;margin:6px 8px 6px 0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 </style></head><body>
 <div class="wrap">
 <style>header{display:flex;gap:14px;align-items:center}.sprout{width:56px;height:56px;flex:none}</style>
@@ -419,7 +419,7 @@ function p1Boot(){
  document.addEventListener('click',e=>{const t=e.target&&e.target.closest;if(!t)return;
   const a=e.target.closest('[data-start]');if(a){taskStart(a.dataset.start);setTimeout(()=>{if(view==="today")todayView();else if(view==='inventory')rerender2()},300);return}
   const f=e.target.closest('[data-fin]');if(f){taskFinish(f.dataset.fin);if(view==="today")todayView();else if(view==='inventory')rerender2();return}
-  const dp=e.target.closest('[data-delpack]');if(dp){delPaper(dp.dataset.delpack);return}
+  subjJump(e);const dp=e.target.closest('[data-delpack]');if(dp){delPaper(dp.dataset.delpack);return}
   if(e.target.closest('#chpin'))changePin();
   if(parentOn)parentT=Date.now()});
 }
@@ -459,6 +459,9 @@ async function delPaper(pid){const p=packs[pid];if(!p||!parentOn)return;parentT=
  if(view==='inventory'||view==='mark')rerender2();else setTab(tab);
  if(n<want.length)await confirmBox('Paper deleted',`${n} of ${want.length} PDF${want.length>1?'s were':' was'} moved to the Drive bin. The rest stay in Drive: remove them there if you want.`,'');
 }
+/* after changing subject on the floating bar, start at the top of the new list */
+function subjJump(e){const c=e.target.closest&&e.target.closest('#subj .chip,#psub .chip,#dsub .chip');if(!c)return;const id=c.parentElement.id;
+ setTimeout(()=>{const r=document.getElementById(id);if(!r)return;let pv=r.previousElementSibling;while(pv&&!pv.offsetParent)pv=pv.previousElementSibling;const top=pv?pv.getBoundingClientRect().bottom+scrollY:app.getBoundingClientRect().top+scrollY;if(scrollY>top)window.scrollTo(0,top)},0)}
 
 /* ---------- inventory ---------- */
 function inventory(){
