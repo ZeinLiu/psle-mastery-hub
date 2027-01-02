@@ -300,13 +300,27 @@ async function changePin(){const v=await pinModal('change');if(!v)return;await n
 /* study session: 90 minutes with one 10-minute break */
 const sessAct=(s,now=Date.now())=>s?Math.max(0,(s.bs||now)-s.start-(s.brk||0)):0;
 function sessStart(){if(prog.sess)return;const n=Date.now();prog.sess={start:n,brk:0,bs:0,nb:0,seen:n};psave()}
-function sessEnd(at){const s=prog.sess;if(!s)return;const end=Math.max(s.start,at||Date.now());if(s.bs){s.brk+=Math.max(0,end-s.bs);s.bs=0}
- (prog.sessions=prog.sessions||[]).push({s:s.start,e:end,act:Math.max(0,end-s.start-s.brk),brk:s.brk,nb:s.nb||0});prog.sessions=prog.sessions.slice(-300);prog.sess=null;psave()}
+function sessEnd(at,how){const s=prog.sess;if(!s)return;const end=Math.max(s.start,at||Date.now());s.brks=s.brks||[];if(s.bs){s.brk+=Math.max(0,end-s.bs);s.brks.push([s.bs,end]);s.bs=0}
+ (prog.sessions=prog.sessions||[]).push({s:s.start,e:end,act:Math.max(0,end-s.start-s.brk),brk:s.brk,nb:s.nb||0,brks:s.brks,how:how||'End session button',endedAt:Date.now()});prog.sessions=prog.sessions.slice(-300);prog.sess=null;psave()}
 function sessBreak(){const s=prog.sess;if(!s||s.bs)return;s.bs=Date.now();s.nb=(s.nb||0)+1;psave()}
-function sessResume(){const s=prog.sess;if(!s||!s.bs)return;s.brk+=Date.now()-s.bs;s.bs=0;s.seen=Date.now();psave()}
-function heartbeat(){const s=prog.sess;if(!s||document.hidden)return;s.seen=Date.now();if(progRef)progRef.set(prog).catch(()=>{})}
+function sessResume(){const s=prog.sess;if(!s||!s.bs)return;const n=Date.now();s.brk+=n-s.bs;(s.brks=s.brks||[]).push([s.bs,n]);s.bs=0;s.seen=Date.now();psave()}
+/* merge timing data written by another open copy of the hub (phone, computer, website), so an ended session stays ended */
+function mergeTime(d){if(!d||typeof d!=='object')return false;let ch=false;const L=prog.sessions=prog.sessions||[],ks=new Set(L.map(x=>+x.s));
+ for(const x of Array.isArray(d.sessions)?d.sessions:[])if(x&&+x.s&&!ks.has(+x.s)){L.push(x);ks.add(+x.s);ch=true}
+ if(ch){L.sort((a,b)=>a.s-b.s);if(L.length>300)prog.sessions=L.slice(-300)}
+ if(prog.sess&&ks.has(+prog.sess.start)){prog.sess=null;ch=true}
+ else if(!prog.sess&&d.sess&&+d.sess.start&&!ks.has(+d.sess.start)){prog.sess=d.sess;ch=true}
+ else if(prog.sess&&d.sess&&+d.sess.start===+prog.sess.start){const r=d.sess,m=prog.sess;if((+r.seen||0)>(+m.seen||0))m.seen=+r.seen;if((r.brks||[]).length>(m.brks||[]).length||(r.nb||0)>(m.nb||0)||(!!r.bs!==!!m.bs&&(+r.seen||0)>(+m.seen||0))){Object.assign(m,{brk:r.brk,bs:r.bs,nb:r.nb,brks:r.brks});ch=true}}
+ const T=prog.timelog=prog.timelog||[],kt=new Set(T.map(x=>x.pack+'|'+x.t));for(const x of Array.isArray(d.timelog)?d.timelog:[])if(x&&x.pack&&!kt.has(x.pack+'|'+x.t)){T.push(x);kt.add(x.pack+'|'+x.t);ch=true}
+ prog.started=prog.started||{};for(const [k,v] of Object.entries(d.started&&typeof d.started==='object'?d.started:{}))if(v&&!prog.started[k]&&!T.some(x=>x.pack===k&&x.e>=v.t)){prog.started[k]=v;ch=true}
+ for(const [k,v] of Object.entries(prog.started))if(v&&T.some(x=>x.pack===k&&x.e>=v.t)){delete prog.started[k];ch=true}
+ if(d.pin&&d.pin.h&&(+d.pin.at||0)>(+(prog.pin||{}).at||0)){prog.pin=d.pin;ch=true}
+ return ch}
+async function heartbeat(){if(!progRef||document.hidden)return;let ch=false;try{const r=await progRef.get();if(r.exists)ch=mergeTime(r.data())}catch(e){}
+ const s=prog.sess;if(s&&!s.bs){s.seen=Date.now();ch=true}
+ if(ch){try{await progRef.set(prog)}catch(e){}if(view==='today'&&!document.querySelector('.modal'))todayView()}}
 /* a session left open for more than 4 hours since the hub was last seen was forgotten: close it at that time */
-function sessTidy(){const s=prog.sess;if(s&&Date.now()-(+s.seen||s.start)>4*3600e3)sessEnd(+s.seen||s.start)}
+function sessTidy(){if(prog.sess&&(prog.sessions||[]).some(x=>+x.s===+prog.sess.start)){prog.sess=null;psave();return}const s=prog.sess;if(s&&Date.now()-(+s.seen||s.start)>4*3600e3)sessEnd(+s.seen||s.start,'Closed by the hub: not opened for 4 hours')}
 
 /* task timing */
 function taskStart(pid){const p=packs[pid];if(!p)return;prog.started=prog.started||{};if(!prog.started[pid])prog.started[pid]={t:Date.now()};sessStart();psave()}
@@ -383,8 +397,8 @@ function todayView(){
  <div class="kp"><div class="top"><b>Today: ${MIN(dayTotal(tdy))} of 90 min</b><span class="sub" style="margin:0">${streak(T)} day streak (30+ min)</span></div>${weekBars(T)}
  <div class="m" style="margin-top:8px">Last 7 days: ${['Math','Science','English','Cards'].map(s=>`${s} ${MIN(sm[s]||0)} min`).join(' · ')}</div></div>`;
  const on=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
- on('ss',()=>{sessStart();todayView()});on('sb',()=>{sessBreak();todayView()});on('sr',()=>{sessResume();todayView()});on('se',()=>{sessEnd();todayView()});
- on('sy',()=>{prog.sess.seen=Date.now();psave();todayView()});on('sx',()=>{sessEnd(+prog.sess.seen);todayView()});
+ on('ss',()=>{sessStart();todayView()});on('sb',()=>{sessBreak();todayView()});on('sr',()=>{sessResume();todayView()});on('se',()=>{sessEnd(0,'End session button');todayView()});
+ on('sy',()=>{prog.sess.seen=Date.now();psave();todayView()});on('sx',()=>{sessEnd(+prog.sess.seen,'Stopped earlier (told the hub later)');todayView()});
  on('t5',()=>{sessStart();setTabOnly('practise');fixGaps()});on('t5d',()=>{sessStart();setTabOnly('practise');start(sortLv(withDeck(allCards().filter(c=>due(c.id)))),'Due review',opt.secs)});
  app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sessStart();submitStart(b.dataset.sub)});
  app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(b.dataset.rev));
@@ -403,6 +417,7 @@ function timeReport(){const T=dayTotals(),W=weekDays(),wk=W.reduce((n,d)=>n+dayT
  ${weekBars(T)}
  <div class="m" style="margin-top:8px">By subject: ${['Math','Science','English','Cards'].map(s=>`${s} ${hm(sm[s]||0)}`).join(' · ')}</div>
  ${recent.length?`<div class="lab" style="margin:10px 0 4px">Time on recent papers</div>${recent.map(x=>{const p=packs[x.pack],rv=lastReviewOf(x.pack);return`<div class="kpl"><span class="tag rn">${hm(x.ms)}</span><span>${esc(p?p.title:x.pack)}<span class="mt">${esc(dstr(x.t))}${p&&p.questions?` · ${(x.ms/60e3/+p.questions).toFixed(1)} min per question`:''}${rv?` · ${+rv.got}/${+rv.max}`:''}</span></span></div>`}).join('')}`:'<div class="mt" style="margin-top:6px">No timed papers yet. Papers are timed from "Start" to "I\'ve finished".</div>'}
+ ${sessLog()}
  <div class="row" style="margin:10px 0 0"><button class="chip sm" id="chpin">Change parent PIN</button></div><div class="hint" id="pinmsg"></div></div>`}
 /* paper state shown on every paper */
 function pState(p){const sb=subFor(p.id),at=attempts.filter(a=>a.pack===p.id),rv=sb.map(x=>reviews[x.id]).find(Boolean);
@@ -414,7 +429,8 @@ function pState(p){const sb=subFor(p.id),at=attempts.filter(a=>a.pack===p.id),rv
 function p1Boot(){
  sessTidy();applyMode();
  const pb=document.getElementById('plock');if(pb)pb.onclick=parentBtn;
- clearInterval(hbTick);hbTick=setInterval(heartbeat,120e3);
+ clearInterval(hbTick);hbTick=setInterval(heartbeat,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)heartbeat()});
+ if(progRef&&!progRef.__merged){const raw=progRef.set.bind(progRef);progRef.set=async d=>{try{const r=await progRef.get();if(r.exists)mergeTime(r.data())}catch(e){}return raw(prog)};progRef.__merged=true}
  try{db.collection('catalog').onSnapshot(s=>{pinReset=Math.max(0,...s.docs.map(d=>+((d.data()||{}).pinReset)||0))},e=>{})}catch(e){}
  document.addEventListener('click',e=>{const t=e.target&&e.target.closest;if(!t)return;
   const a=e.target.closest('[data-start]');if(a){taskStart(a.dataset.start);setTimeout(()=>{if(view==="today")todayView();else if(view==='inventory')rerender2()},300);return}
@@ -465,6 +481,17 @@ function subjJump(e){const c=e.target.closest&&e.target.closest('#subj .chip,#ps
 /* split open gaps into "to fix" and "fixed once" (waiting for the second check) */
 function gapSplit(list){const fix=list.filter(g=>!(g.clean>=1)),once=list.filter(g=>g.clean>=1);const ts=once.map(g=>(g.lastClean?g.lastClean.t:g.opened)+7*DAY);const from=ts.length?Math.max(Date.now(),Math.min(...ts)):null;return{fix:fix.length,once:once.length,from}}
 function gapText(list,html){const s=gapSplit(list);if(!s.fix&&!s.once)return'';const a=s.fix?(html?`<b style="color:var(--bad)">${s.fix} to fix</b>`:`${s.fix} to fix`):'',b=s.once?`${s.once} fixed once${s.from?`, check from ${dstr(s.from)}`:''}`:'';return[a,b].filter(Boolean).join(' · ')}
+
+/* parent dashboard: every session with its start, end, breaks and how it ended, plus paper start and finish times */
+function sessLog(){const d=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}),tc=tclock;
+ const rows=(prog.sessions||[]).slice(-20).reverse().map(x=>({...x,live:false}));if(prog.sess)rows.unshift({s:prog.sess.start,e:null,act:sessAct(prog.sess),brks:(prog.sess.brks||[]).concat(prog.sess.bs?[[prog.sess.bs,null]]:[]),live:true});
+ const papers=(prog.timelog||[]).slice(-20).reverse(),open=Object.entries(prog.started||{});
+ if(!rows.length&&!papers.length&&!open.length)return'';
+ return`<details class="kp" style="margin-top:10px"><summary class="lab" style="cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0">Session and paper log (start and end times)</summary>
+ ${rows.map(x=>`<div class="kpl"><span class="tag ${x.live?'Building':'rn'}">${x.live?'Running':hm(x.act)}</span><span><b>${esc(d(x.s))} · ${esc(tc(x.s))} – ${x.e?esc(tc(x.e)):'now'}</b><span class="mt">${hm(x.act)} studying${(x.brks||[]).length?' · break '+x.brks.map(b=>`${tc(b[0])}–${b[1]?tc(b[1]):'now'}`).join(', '):' · no break'}${x.live?'':` · ended by: ${esc(x.how||'End session button')}${x.endedAt&&Math.abs(x.endedAt-x.e)>120e3?` (recorded ${esc(tc(x.endedAt))})`:''}`}</span></span></div>`).join('')}
+ ${open.length||papers.length?`<div class="lab" style="margin:10px 0 4px">Papers: Start to I've finished</div>`:''}
+ ${open.map(([k,v])=>`<div class="kpl"><span class="tag Building">Started</span><span>${esc((packs[k]||{}).title||k)}<span class="mt">${esc(d(v.t))} · started ${esc(tc(v.t))}, not finished yet</span></span></div>`).join('')}
+ ${papers.map(x=>`<div class="kpl"><span class="tag rn">${hm(x.ms)}</span><span>${esc((packs[x.pack]||{}).title||x.pack)}<span class="mt">${esc(d(x.t))} · ${esc(tc(x.t))} – ${esc(tc(x.e))}</span></span></div>`).join('')}</details>`}
 
 /* ---------- inventory ---------- */
 function inventory(){
